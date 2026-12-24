@@ -44,3 +44,9 @@ that touches players or box scores keeps this gate (see `boxScore`, `roster`, `p
 - `node --test sync/map.test.mjs`
 - `cd web && npm run build`
 - For UI changes: run the local stack (README, "Local development") and look at the changed pages on desktop and mobile.
+
+## LLM Wiki
+
+The owner's machine has a local, gitignored wiki about this website's infrastructure at `wiki/`; skip this if the folder is missing.
+Read `wiki/index.md` before answering infrastructure questions. Full conventions in `wiki/SCHEMA.md`. Ingest and query
+workflows live in the `llm-wiki` skill. Never copy server internals from the wiki into tracked files.
