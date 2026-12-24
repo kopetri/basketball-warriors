@@ -31,6 +31,7 @@ This repo is public: never commit photos, clips or player names. `out/` is ignor
 
 - One person, sharp, evenly lit, facing the camera, in the team's green jersey (the prompt describes this jersey).
 - Visible from the head to at least the hips, with the jersey number uncovered.
+- Similar framing for all players: crop full-body photos from just above the head to about the hips (3:4), and the side photo too.
 - JPEG or PNG. **Real HEIC files fail**, because `sharp` cannot decode them. Convert them first:
 
   ```sh
@@ -62,13 +63,14 @@ on the models' Replicate pages. `predictions.log` lists every run.
 | `--number <0-99>` | Replaces the jersey number in the photo |
 | `--tattoos` | Keeps the player's tattoos; without it the player is drawn with none |
 | `--face serious\|friendly\|smile` | Expression; `serious` is the default, `smile` keeps the player's own smile |
+| `--side <photo>` | Real side-view photo (player facing the left edge) as a second reference for the start frame. Use it for buns, headbands and long or short sleeves |
 | `--note "<text>"` | Extra wish for both frames, in English |
 | `--draft` | Preview video, written to `clip-draft.mp4` |
 | `--seed <n>` | Another variant of the video |
 | `--duration <s>` | Length in seconds, default 5 |
 | `--out <dir>` | Another output folder |
 
-The first four options change the frames, so each combination gets its own output folder (unless you set `--out`).
+The first five options change the frames, so each combination gets its own output folder (unless you set `--out`).
 
 ## 3. Check the result
 
@@ -89,6 +91,7 @@ Look at `start.png` and `end.png` before paying for more videos, then watch the 
 |---|---|
 | Bad movement | Rename `clip.mp4`, run again with another `--seed` |
 | Wrong length | Rename `clip.mp4`, run again with `--duration` |
+| Hair or sleeves wrong in the start frame | Run with `--side`; it uses a new folder |
 | Bad start or end frame | Delete `start-raw.png`, `start-cutout.png` and `start.png` (or the three `end` files), and rename the clip |
 | Wrong expression, number or tattoos | Run with the matching option; it uses a new folder |
 | Requests are throttled | Wait; the script retries by itself. Accounts with little credit are limited to a few requests per minute |

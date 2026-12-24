@@ -14,6 +14,8 @@
 //         (the model otherwise invents some)
 //         --note "<text>" adds a per-player wish to both frame prompts, e.g. "Slightly more muscular arms."
 //         (the out dir then ends in -note<fingerprint of the text>)
+//         --side <photo> adds a real side-view photo (player facing the left edge) as a second reference for the start
+//         frame, so hair and sleeves are right from the side (the out dir then ends in -side-<photo name>)
 //         --face serious (default) | friendly (slight smile from the first frame) | smile (the player's own smile from the
 //         photo throughout); the out dir ends in -<face> unless serious
 // Token:  REPLICATE_API_TOKEN, or the file ~/.config/replicate-token
@@ -80,17 +82,12 @@ export const prompts = (face = 'serious') => ({
     `${SAME_PERSON} Pose: standing square to the camera with the arms crossed over the chest, looking straight into ` +
     `the lens with ${FACES[face].end}. ${STUDIO_LOOK}`,
   video:
-    // "starts exactly on the first frame" + "only toward the camera": with a three-quarter start frame the model
-    // otherwise first turned away into a strict profile and then back (seen with IMG_1555)
-    'Professional basketball player introduction clip on a dark studio background. The video starts exactly on the ' +
-    'given first frame: the player stands turned to the side, arms hanging relaxed, gaze straight ahead. After a brief ' +
-    // the start frame faces the left edge, so the player's own left is the camera side; without the direction the
-    // model often turned right, through the back (seen with IMG_1569 in 5 of 7 attempts)
-    'moment the player turns smoothly and confidently toward the camera by turning to the player’s own left, the ' +
-    'shortest way: a quarter turn of about 90 degrees, so the camera only ever sees the side and then the front of ' +
-    'the player, head leading the turn, ' +
-    'and looks right into the lens, crossing the ' +
-    'arms over the chest while completing the turn, ending square to the camera with arms crossed, holding the pose. ' +
+    // Head and eyes first, body follows: with wording about turn directions or angles the model turned through the back
+    // and invented lettering there (6 of 6 clips checked on 2026-12-24; with this wording 6 of 6 turned correctly)
+    'Professional basketball player introduction clip on a dark studio background. The player stands turned to the ' +
+    'side, arms hanging relaxed. First only the head turns and the eyes look straight into the lens. Holding eye contact ' +
+    'with the camera from then on, the player lets the shoulders and chest follow until the body faces the camera, then ' +
+    'crosses the arms over the chest and holds the pose. ' +
     FACES[face].turn +
     'One continuous, natural, realistic motion; hands stay anatomically ' +
     'correct with five fingers. Locked-off camera at chest height. Soft frontal key light with a subtle rim light; the ' +
@@ -189,11 +186,12 @@ async function main() {
       number: { type: 'string' },
       tattoos: { type: 'boolean', default: false },
       note: { type: 'string' },
+      side: { type: 'string' },
       face: { type: 'string', default: 'serious' },
     },
   });
   const [photo] = positionals;
-  if (!photo) throw new Error('usage: node player-clip.mjs <photo> [--number n] [--out dir] [--draft] [--seed n] [--duration s]');
+  if (!photo) throw new Error('usage: node player-clip.mjs <photo> [--number n] [--side photo] [--out dir] [--draft] [--seed n] [--duration s]');
   const { number } = values;
   if (number !== undefined && !/^\d{1,2}$/.test(number)) throw new Error('--number must be a jersey number from 0 to 99');
   const skinNote = values.tattoos
@@ -213,6 +211,7 @@ async function main() {
     (number ? `-nr${number}` : '') +
     (values.tattoos ? '-tattoos' : '') +
     (values.face !== 'serious' ? `-${values.face}` : '') +
+    (values.side ? `-side-${basename(values.side, extname(values.side))}` : '') +
     (note ? `-note${createHash('sha1').update(note).digest('hex').slice(0, 6)}` : '');
   const out = values.out ?? join(import.meta.dirname, 'out', basename(photo, extname(photo)) + variant);
   await mkdir(out, { recursive: true });
@@ -225,15 +224,21 @@ async function main() {
   };
 
   // rotate() applies the camera orientation; sharp drops all other metadata, including GPS
-  await step('input.png', async (file) =>
-    writeFile(file, await sharp(photo).rotate().resize(2048, 2048, { fit: 'inside', withoutEnlargement: true }).png().toBuffer()),
-  );
+  const clean = (source) => async (file) =>
+    writeFile(file, await sharp(source).rotate().resize(2048, 2048, { fit: 'inside', withoutEnlargement: true }).png().toBuffer());
+  await step('input.png', clean(photo));
+  if (values.side) await step('side.png', clean(values.side));
+  const sideNote =
+    ' The second image shows the same person from the side in the same clothes: take the side view of the hair, hairstyle, ' +
+    'headwear, ear, beard and sleeves exactly from it.';
   let inputUrl;
   const frame = (pose) =>
     step(`${pose}-raw.png`, async (file) => {
       inputUrl ??= upload(f('input.png'));
-      const prompt = PROMPT[pose] + skinNote + numberNote + (note ? ` ${note}` : '');
-      const input = { prompt, image_input: [await inputUrl], aspect_ratio: '3:4', resolution: '2K', output_format: 'png' };
+      const useSide = pose === 'start' && values.side;
+      const prompt = PROMPT[pose] + (useSide ? sideNote : '') + skinNote + numberNote + (note ? ` ${note}` : '');
+      const images = [await inputUrl, ...(useSide ? [await upload(f('side.png'))] : [])];
+      const input = { prompt, image_input: images, aspect_ratio: '3:4', resolution: '2K', output_format: 'png' };
       await download(await run(EDIT_MODEL, input, out), file);
     })
       .then(() => step(`${pose}-cutout.png`, async (file) => download(await run(CUTOUT_MODEL, { image: await upload(f(`${pose}-raw.png`)) }, out), file)))
