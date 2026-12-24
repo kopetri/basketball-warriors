@@ -21,7 +21,8 @@ the repo owner (`kopetri`), so your pull requests target `develop`.
 ## Consent gate
 
 Players appear by name, photo or statistics only when their CMS record has `consent = true` and
-`status = 'published'`; everyone else shows as "Spieler". Opponent players are never stored by name. Every query
+`status = 'published'`; everyone else shows as "Spieler". This gate is about showing, not storing: the database may hold
+all names from the DBB data (our players, opponents, referees), and `dbb_raw` keeps the API responses unfiltered. Every query
 that touches players or box scores keeps this gate (see `boxScore`, `roster`, `player` and `isPublicFile` in
 `web/src/lib/data.ts`).
 
