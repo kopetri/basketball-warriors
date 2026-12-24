@@ -6,10 +6,20 @@
 //         └► EDIT_MODEL: end frame (facing camera, arms crossed)  ─► CUTOUT_MODEL ─► dark backdrop ─► end.png ───┤
 //                                                                           VIDEO_MODEL (first + last frame) ◄──┘─► clip.mp4
 //
-// Usage:  node player-clip.mjs <photo.jpg|png|heic> [--out <dir>] [--draft] [--seed <n>] [--duration <s>]
+// Full guide, from choosing the photo to publishing the clip: README.md
+//
+// Usage:  node player-clip.mjs <photo.jpg|png> [--number <0-99>] [--tattoos] [--out <dir>] [--draft] [--seed <n>] [--duration <s>]
+//         --number replaces the jersey number shown in the photo (the out dir then ends in -nr<number>)
+//         --tattoos keeps the player's tattoos as in the photo; by default the player is drawn without any
+//         (the model otherwise invents some)
+//         --note "<text>" adds a per-player wish to both frame prompts, e.g. "Slightly more muscular arms."
+//         (the out dir then ends in -note<fingerprint of the text>)
+//         --face serious (default) | friendly (slight smile from the first frame) | smile (the player's own smile from the
+//         photo throughout); the out dir ends in -<face> unless serious
 // Token:  REPLICATE_API_TOKEN, or the file ~/.config/replicate-token
 // Every step writes its result into the out dir (default: out/<photo name>/) and is skipped when that file exists,
 // so a new video only costs the video step. Delete a file to redo its step (e.g. start-raw.png for a new start pose).
+import { createHash } from 'node:crypto';
 import { access, appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, extname, join } from 'node:path';
@@ -22,31 +32,71 @@ const VIDEO_MODEL = 'prunaai/p-video-2';
 export const FRAME = { width: 1080, height: 1440 }; // 3:4 portrait = 1080p video, fits the site's player cards
 const BACKDROP = { centre: '#221c18', edge: '#0b0707' }; // edge = website background, so the clip blends into the page
 
+// The model misreads the small jersey prints and invents tattoos (seen: two wrong sponsor names), so the team's
+// jersey is spelled out here and tattoos are limited to what the photo shows.
 const SAME_PERSON =
-  'Keep the exact same person from the reference photo: identical face, hairstyle, facial hair, skin tone, body build ' +
-  'and tattoos, and the identical jersey with the same number, logo and sponsor print. Same framing, camera height and ' +
-  'distance as the reference.';
+  'Keep the exact same person from the reference photo: identical face, hairstyle, facial hair, skin tone and body ' +
+  "build. The jersey is the team's " +
+  'green jersey from the reference with white V-neck and armhole trim: a small white Joma logo and a round white ' +
+  '"TG Bad Waldsee 1848 Basketball" logo on the chest, the white jersey number in the centre, and below it a red ' +
+  'outlined star with a red truck above the blue text "SCHWARZ LOGISTIK" (spelled S-C-H-W-A-R-Z, then L-O-G-I-S-T-I-K). ' +
+  'Where the arms cover part of a print, that part is simply hidden. Everything else the player wears is exactly as in ' +
+  'the reference; arms and shoulders exactly as in the reference, bare skin where the reference shows bare skin. ' +
+  'Same framing, camera height and distance as the reference.';
 const STUDIO_LOOK =
   'Background: plain, seamless, dark charcoal studio backdrop with nothing else in the scene. Lighting: professional ' +
   'sports media-day portrait lighting, soft key light from the front, subtle rim light separating the player from the ' +
   'dark background. Photorealistic, sharp focus, clean image without added graphics or text.';
-export const PROMPTS = {
+// Expression in the start frame, during the turn and in the end frame (--face).
+const SLIGHT_SMILE = 'a slight, confident smile with the mouth closed';
+const OWN_SMILE = "the player's own warm, wide smile exactly as in the reference photo (teeth visible if the reference shows them)";
+const FACES = {
+  serious: {
+    start: 'calm, serious, neutral expression with the mouth closed',
+    turn:
+      'The face stays calm, serious and neutral with the mouth closed during the whole turn; only at the very end, ' +
+      'after looking into the lens, a slight confident smile with the mouth closed appears. ',
+    end: SLIGHT_SMILE,
+  },
+  friendly: {
+    start: 'friendly, relaxed expression with a slight smile and the mouth closed',
+    turn:
+      'The face stays friendly and relaxed with a slight smile and the mouth closed during the whole turn; at the very ' +
+      'end, looking into the lens, the smile becomes a little warmer, still with the mouth closed. ',
+    end: SLIGHT_SMILE,
+  },
+  smile: {
+    start: OWN_SMILE,
+    turn: 'The player keeps the same warm, wide, natural smile during the whole turn and smiles right into the lens at the end. ',
+    end: OWN_SMILE,
+  },
+};
+export const prompts = (face = 'serious') => ({
   start:
     `${SAME_PERSON} Pose: standing upright in strict side profile, body turned 90 degrees so the player faces the left ` +
-    `edge of the frame, arms hanging relaxed at the sides, calm neutral expression, gaze straight ahead. ${STUDIO_LOOK}`,
+    `edge of the frame, arms hanging relaxed at the sides, ${FACES[face].start}, ` +
+    `gaze straight ahead. ${STUDIO_LOOK}`,
   end:
     `${SAME_PERSON} Pose: standing square to the camera with the arms crossed over the chest, looking straight into ` +
-    `the lens with a calm, confident, slight smile. ${STUDIO_LOOK}`,
+    `the lens with ${FACES[face].end}. ${STUDIO_LOOK}`,
   video:
-    'Professional basketball player introduction clip on a dark studio background. The video opens with the player ' +
-    'standing in side profile, arms hanging relaxed, gaze straight ahead. After a brief moment the player turns ' +
-    'smoothly and confidently toward the camera, head leading the turn, and looks right into the lens, crossing the ' +
-    'arms over the chest while completing the turn, ending square to the camera with arms crossed and a calm, ' +
-    'self-assured expression, holding the pose. One continuous, natural, realistic motion; hands stay anatomically ' +
+    // "starts exactly on the first frame" + "only toward the camera": with a three-quarter start frame the model
+    // otherwise first turned away into a strict profile and then back (seen with IMG_1555)
+    'Professional basketball player introduction clip on a dark studio background. The video starts exactly on the ' +
+    'given first frame: the player stands turned to the side, arms hanging relaxed, gaze straight ahead. After a brief ' +
+    // the start frame faces the left edge, so the player's own left is the camera side; without the direction the
+    // model often turned right, through the back (seen with IMG_1569 in 5 of 7 attempts)
+    'moment the player turns smoothly and confidently toward the camera by turning to the player’s own left, the ' +
+    'shortest way: a quarter turn of about 90 degrees, so the camera only ever sees the side and then the front of ' +
+    'the player, head leading the turn, ' +
+    'and looks right into the lens, crossing the ' +
+    'arms over the chest while completing the turn, ending square to the camera with arms crossed, holding the pose. ' +
+    FACES[face].turn +
+    'One continuous, natural, realistic motion; hands stay anatomically ' +
     'correct with five fingers. Locked-off camera at chest height. Soft frontal key light with a subtle rim light; the ' +
     'background stays plain and dark throughout. Face, hair, jersey number, team logo and sponsor print stay ' +
     'consistent and sharp. Photorealistic.',
-};
+});
 
 // Cut-out player (transparent PNG) centred on the dark studio gradient, at FRAME size.
 export async function onBackdrop(cutout) {
@@ -136,14 +186,35 @@ async function main() {
       draft: { type: 'boolean', default: false },
       seed: { type: 'string' },
       duration: { type: 'string', default: '5' },
+      number: { type: 'string' },
+      tattoos: { type: 'boolean', default: false },
+      note: { type: 'string' },
+      face: { type: 'string', default: 'serious' },
     },
   });
   const [photo] = positionals;
-  if (!photo) throw new Error('usage: node player-clip.mjs <photo> [--out dir] [--draft] [--seed n] [--duration s]');
+  if (!photo) throw new Error('usage: node player-clip.mjs <photo> [--number n] [--out dir] [--draft] [--seed n] [--duration s]');
+  const { number } = values;
+  if (number !== undefined && !/^\d{1,2}$/.test(number)) throw new Error('--number must be a jersey number from 0 to 99');
+  const skinNote = values.tattoos
+    ? ' Tattoos exactly as in the reference and in the same places, no others.'
+    : ' The player has no tattoos anywhere: all visible skin is clean and untattooed.';
+  const numberNote = number
+    ? ` The jersey number is ${number}: print ${number} instead of the number in the reference, in the same white block font, size and position.`
+    : '';
   token = (process.env.REPLICATE_API_TOKEN ?? (await readFile(join(homedir(), '.config/replicate-token'), 'utf8').catch(() => ''))).trim();
   if (!token) throw new Error('Replicate token missing: set REPLICATE_API_TOKEN or write it to ~/.config/replicate-token');
 
-  const out = values.out ?? join(import.meta.dirname, 'out', basename(photo, extname(photo)));
+  // options that change the frames are part of the folder name, so cached frames never mix settings
+  const note = values.note?.trim() ?? '';
+  if (!(values.face in FACES)) throw new Error(`--face must be one of: ${Object.keys(FACES).join(', ')}`);
+  const PROMPT = prompts(values.face);
+  const variant =
+    (number ? `-nr${number}` : '') +
+    (values.tattoos ? '-tattoos' : '') +
+    (values.face !== 'serious' ? `-${values.face}` : '') +
+    (note ? `-note${createHash('sha1').update(note).digest('hex').slice(0, 6)}` : '');
+  const out = values.out ?? join(import.meta.dirname, 'out', basename(photo, extname(photo)) + variant);
   await mkdir(out, { recursive: true });
   const f = (name) => join(out, name);
   const step = async (name, make) => {
@@ -161,7 +232,8 @@ async function main() {
   const frame = (pose) =>
     step(`${pose}-raw.png`, async (file) => {
       inputUrl ??= upload(f('input.png'));
-      const input = { prompt: PROMPTS[pose], image_input: [await inputUrl], aspect_ratio: '3:4', resolution: '2K', output_format: 'png' };
+      const prompt = PROMPT[pose] + skinNote + numberNote + (note ? ` ${note}` : '');
+      const input = { prompt, image_input: [await inputUrl], aspect_ratio: '3:4', resolution: '2K', output_format: 'png' };
       await download(await run(EDIT_MODEL, input, out), file);
     })
       .then(() => step(`${pose}-cutout.png`, async (file) => download(await run(CUTOUT_MODEL, { image: await upload(f(`${pose}-raw.png`)) }, out), file)))
@@ -171,7 +243,7 @@ async function main() {
   const clip = values.draft ? 'clip-draft.mp4' : 'clip.mp4';
   await step(clip, async (file) => {
     const input = {
-      prompt: PROMPTS.video,
+      prompt: PROMPT.video,
       image: await upload(f('start.png')),
       last_frame_image: await upload(f('end.png')),
       duration: Number(values.duration),
