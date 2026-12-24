@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseResult, mapTeamMatches, mapTable, mapBoxscore, mapMatchInfo } from './map.mjs';
+import { parseResult, mapTeamMatches, mapTable, mapBoxscore, mapMatchInfo, removeOpponentNames } from './map.mjs';
 
 const sample = (f) => JSON.parse(readFileSync(new URL(`../docs/api-samples/${f}`, import.meta.url))).data;
 const TEAM = 319452;
@@ -45,6 +45,33 @@ test('box score: quarters per period, names only for our team', () => {
   assert.ok(lines.filter((l) => l.team_permanent_id !== TEAM).every((l) => l.person_id === null));
   const top = ours.find((l) => l.points === 21);
   assert.deepEqual([top.fg2_made, top.ft_made, top.ft_attempted], [10, 1, 3]);
+});
+
+test('opponent names are removed, our players and all statistics stay', () => {
+  const box = sample('match_2896352_boxscore.json');
+  const cleaned = removeOpponentNames(box, TEAM);
+  // names in the samples are placeholders such as Person20: ours are on the home side here
+  const names = (v) => new Set(JSON.stringify(v).match(/Person\d+/g));
+  const opponents = names(box.matchBoxscore.guestPlayerStats);
+  assert.equal(opponents.size, 10);
+  assert.deepEqual([...names(cleaned)].filter((n) => opponents.has(n)), []);
+  assert.ok(cleaned.matchBoxscore.guestPlayerStats.every((s) => s.player.person === null && s.player.playerId === null));
+  assert.deepEqual(names(cleaned), new Set(mapBoxscore(box, TEAM).persons.map((p) => p.last_name)));
+  assert.deepEqual(mapBoxscore(cleaned, TEAM), mapBoxscore(box, TEAM));
+
+  // the same game seen from the guest team: now the home side is the opponent
+  const guest = removeOpponentNames(box, box.guestTeam.teamPermanentId);
+  assert.deepEqual(names(guest), opponents);
+
+  // matchInfo names the best players of both teams
+  const info = sample('match_2896352_matchInfo.json');
+  const top = removeOpponentNames(info, TEAM).matchInfo.topPerformances;
+  assert.ok(top.every((t) => t.playerA.person && t.playerB.person === null));
+  assert.deepEqual(mapMatchInfo(removeOpponentNames(info, TEAM)), mapMatchInfo(info));
+
+  // responses without players are unchanged
+  for (const f of ['team_319452_matches.json', 'competition_table_55024.json'])
+    assert.deepEqual(removeOpponentNames(sample(f), TEAM), sample(f));
 });
 
 test('match info venue', () => {

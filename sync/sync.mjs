@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
-import { mapTeamMatches, mapTable, mapBoxscore, mapMatchInfo } from './map.mjs';
+import { mapTeamMatches, mapTable, mapBoxscore, mapMatchInfo, removeOpponentNames } from './map.mjs';
 
 const API = 'https://www.basketball-bund.net/rest';
 const TEAM_ID = Number(process.env.TEAM_ID);
@@ -63,9 +63,10 @@ async function ensureSchema() {
 async function runOnce() {
   const raw = [];
   const fetchRaw = async (path) => {
-    const r = await get(path);
-    raw.push(r);
-    return r.data;
+    const { data } = await get(path);
+    const cleaned = removeOpponentNames(data, TEAM_ID); // opponents' names never reach the database, not even dbb_raw
+    raw.push({ path, data: cleaned });
+    return cleaned;
   };
 
   const { leagues, teams, games } = mapTeamMatches(await fetchRaw(`/team/id/${TEAM_ID}/matches`));

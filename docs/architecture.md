@@ -151,7 +151,7 @@ Tables prefixed with `dbb_` belong to the sync worker. Editors can only read the
 
 | Table | Content | Key |
 |---|---|---|
-| `dbb_raw` | Every API response as `jsonb`, with endpoint and fetch time. The full mirror, kept forever. Only stored when the content changed. | `id` |
+| `dbb_raw` | Every API response as `jsonb`, with endpoint and fetch time. The full mirror, kept forever, except that names and IDs of opponent players are removed before storing. Only stored when the content changed. | `id` |
 | `dbb_seasons`, `dbb_leagues` | Season and league metadata | `season_id`, `liga_id` |
 | `dbb_teams` | All teams in our leagues | `team_permanent_id` |
 | `dbb_games` | Schedule, results, quarter scores, venue, confirmed flag | `match_id` |

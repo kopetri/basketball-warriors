@@ -26,6 +26,32 @@ function uniqueBy(rows, key) {
   return [...new Map(rows.map((r) => [r[key], r])).values()];
 }
 
+// Removes the identity (name, person ID, player ID) of everyone who does not play for our team, wherever a response
+// has a player: box score lines, top performances, play-by-play. Runs before a response is stored or mapped.
+// Works as an allowlist, so a player in an unexpected place is removed rather than kept.
+export function removeOpponentNames(data, ourTeamId) {
+  const ours = new Set();
+  const collect = (player) => player?.person?.id > 0 && ours.add(player.person.id);
+  const top = data?.matchInfo?.topPerformances ?? [];
+  if (data?.homeTeam?.teamPermanentId === ourTeamId) {
+    data.matchBoxscore?.homePlayerStats?.forEach((s) => collect(s.player));
+    top.forEach((t) => collect(t.playerA));
+  }
+  if (data?.guestTeam?.teamPermanentId === ourTeamId) {
+    data.matchBoxscore?.guestPlayerStats?.forEach((s) => collect(s.player));
+    top.forEach((t) => collect(t.playerB));
+  }
+  const clean = (v) => {
+    if (Array.isArray(v)) return v.map(clean);
+    if (v === null || typeof v !== 'object') return v;
+    const copy = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)]));
+    // players anonymised by the DBB have no valid ID and are blanked too, on both sides
+    if (v.person && !ours.has(v.person.id)) Object.assign(copy, { person: null, playerId: null });
+    return copy;
+  };
+  return clean(data);
+}
+
 // GET /team/id/{teamPermanentId}/matches
 export function mapTeamMatches(data) {
   if (!Array.isArray(data?.matches)) throw new Error('team matches: data.matches missing');
