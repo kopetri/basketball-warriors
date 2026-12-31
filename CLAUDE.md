@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Website of the basketball team TG Bad Waldsee Warriors (https://warriors.hartwig-bw.de). Overview and commands: `README.md`.
-Why things are built this way: `docs/architecture.md`. Quirks of the basketball-bund.net (DBB) data: `docs/research.md`, part 1.
+Why things are built this way: `docs/architecture.md`. How the design system maps to the code: `docs/design.md`. Quirks of the basketball-bund.net (DBB) data: `docs/research.md`, part 1.
 
 ## This repo is public
 
