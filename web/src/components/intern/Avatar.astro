@@ -1,0 +1,20 @@
+---
+// Avatar of the design system: photo of the person, a silhouette without one, an empty frame for "nobody yet".
+import { media } from '../../lib/format';
+
+interface Props {
+  photo?: string | null; // CMS file id
+  empty?: boolean;
+}
+const { photo, empty = false } = Astro.props;
+---
+
+{
+  empty ? (
+    <span class="avatar avatar-empty" aria-hidden="true" />
+  ) : photo ? (
+    <span class="avatar" aria-hidden="true"><img class="photo" src={media(photo, 320)} alt="" loading="lazy" /></span>
+  ) : (
+    <span class="avatar" aria-hidden="true"><span class="photo-none"><svg class="silhouette" viewBox="4 4 16 17" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2z"></path></svg></span></span>
+  )
+}

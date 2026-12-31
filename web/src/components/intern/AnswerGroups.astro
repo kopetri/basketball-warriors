@@ -1,0 +1,53 @@
+---
+// Coach view of one event (PersonRow): the groups "Dabei", "Abgesagt" with the reason, "Offen". A group without
+// anyone is not shown. Every row but the own one links to the sheet "Antwort für Nr. …" while answers can change.
+import Avatar from './Avatar.astro';
+import { fullName } from '../../lib/intern/members';
+
+interface Row {
+  id: number;
+  first_name: string;
+  last_name: string;
+  jersey_number: number | null;
+  answer: string | null;
+  reason: string | null;
+}
+interface Props {
+  rows: Row[];
+  me: number;
+  photos: Map<number, string>;
+  locked: boolean; // started or cancelled: the lists stay, without the links
+  editHref: (id: number) => string;
+  ids?: [string, string, string];
+  end?: boolean; // the last group closes the page
+}
+const { rows, me, photos, locked, editHref, ids = ['yes-title', 'no-title', 'open-title'], end = false } = Astro.props;
+const groups = [
+  { id: ids[0], title: 'Dabei', list: rows.filter((r) => r.answer === 'yes') },
+  { id: ids[1], title: 'Abgesagt', list: rows.filter((r) => r.answer === 'no') },
+  { id: ids[2], title: 'Offen', list: rows.filter((r) => r.answer !== 'yes' && r.answer !== 'no') },
+].filter((g) => g.list.length > 0);
+const nr = (p: Row) => (p.jersey_number !== null ? `Nr. ${p.jersey_number}` : fullName(p));
+---
+
+{
+  groups.map((g, i) => (
+    <section class:list={['in', 'top', { end: end && i === groups.length - 1 }]} aria-labelledby={g.id}>
+      <div class="list-head"><h2 class="meta" id={g.id}>{g.title}</h2><p class="meta muted">{g.list.length}</p></div>
+      <ul>
+        {g.list.map((p) => {
+          const edit = !locked && p.id !== me;
+          return (
+            <li class="item" id={`person-${p.id}`}>
+              <Avatar photo={photos.get(p.id)} />
+              <div class="item-body"><p class="item-title h4">{p.id === me ? 'Du' : fullName(p)}</p>{p.jersey_number !== null && <p class="copy muted">Nr. {p.jersey_number}</p>}</div>
+              {(p.answer === 'no' || edit) && (
+                <div class="item-end">{p.answer === 'no' && <span class="meta muted">{p.reason}</span>}{edit && <a class="link meta" href={editHref(p.id)}>{p.answer ? 'Ändern' : 'Eintragen'}<span class="sr"> {p.answer ? `Antwort von ${nr(p)}` : `für ${nr(p)}`}</span></a>}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ))
+}

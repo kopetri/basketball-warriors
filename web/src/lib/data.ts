@@ -1,5 +1,5 @@
 // All website reads. The "web" database role can only SELECT the tables used here.
-// Player names and photos are shown only for published players with consent; everyone else stays anonymous.
+// Player names, photos and statistics are shown only when released (see MEMBER_JOIN); everyone else stays anonymous.
 import { q } from './db';
 
 export const TEAM_ID = Number(process.env.TEAM_ID);
@@ -64,12 +64,22 @@ export async function standings() {
   );
 }
 
-// Our player lines of one game. Opponents only as team totals.
+// What the public pages may show of a player. A member of the internal area decides this himself in his profile
+// (three switches; the member belongs to the roster entry with the same jersey number). Players without a member
+// account fall back to the consent flag an editor sets in the CMS.
+const MEMBER_JOIN = (team: string) => `left join intern_members m on m.team_id = ${team} and m.jersey_number = p.jersey_number and m.removed_at is null`;
+const NAME_OK = `coalesce(m.show_name, p.consent)`;
+const PHOTO_OK = `coalesce(m.show_photo, p.consent)`;
+const STATS_OK = `coalesce(m.show_stats, p.consent)`;
+
+// Our player lines of one game. Opponents only as team totals. A line carries a name only when the player shows
+// both name and statistics; everyone else is "Spieler".
 export async function boxScore(matchId: number) {
   const lines = await q(
-    `select s.*, p.slug, p.first_name, p.last_name, p.jersey_number
+    `select s.*, x.slug, x.first_name, x.last_name, x.jersey_number
      from dbb_player_game_stats s
-     left join players p on p.dbb_person = s.person_id and p.consent and p.status = 'published'
+     left join (select p.dbb_person, p.slug, p.first_name, p.last_name, p.jersey_number from players p ${MEMBER_JOIN('$2')}
+                where p.status = 'published' and ${NAME_OK} and ${STATS_OK}) x on x.dbb_person = s.person_id
      where s.match_id = $1 and s.team_permanent_id = $2
      order by s.points desc, s.line`,
     [matchId, TEAM_ID],
@@ -92,17 +102,18 @@ const SEASON_LINES = `select s.* from dbb_player_game_stats s
   join dbb_games g using (match_id) join dbb_leagues l using (liga_id)
   where s.team_permanent_id = $1 and l.season_id = ${CURRENT_SEASON}`;
 
-// Every published player gets a card with number and position. Name, photo, clip, statistics and the name-based
-// slug come only with consent; without it the player page lives at /team/nr-<number>.
-const PLAYER_GATE = `p.id, p.jersey_number, p.position, p.consent,
-  case when p.consent then p.slug end as slug,
-  case when p.consent then p.first_name end as first_name,
-  case when p.consent then p.last_name end as last_name,
-  case when p.consent then p.photo end as photo,
-  case when p.consent then p.clip end as clip`;
+// Every published player gets a card with number and position. Name (and the name-based slug), photo and clip,
+// statistics each need their own release; without the name the player page lives at /team/nr-<number>.
+const PLAYER_GATE = `p.id, p.jersey_number, p.position,
+  ${NAME_OK} as show_name, ${PHOTO_OK} as show_photo, ${STATS_OK} as show_stats,
+  case when ${NAME_OK} then p.slug end as slug,
+  case when ${NAME_OK} then p.first_name end as first_name,
+  case when ${NAME_OK} then p.last_name end as last_name,
+  case when ${PHOTO_OK} then p.photo end as photo,
+  case when ${PHOTO_OK} then p.clip end as clip`;
 
-export function playerHref(p: { consent: boolean; slug: string | null; jersey_number: number | null }) {
-  if (p.consent && p.slug) return `/team/${p.slug}`;
+export function playerHref(p: { show_name: boolean; slug: string | null; jersey_number: number | null }) {
+  if (p.show_name && p.slug) return `/team/${p.slug}`;
   return p.jersey_number !== null ? `/team/nr-${p.jersey_number}` : undefined;
 }
 export const playerName = (p: { first_name: string | null; last_name: string | null }) =>
@@ -111,26 +122,26 @@ export const playerName = (p: { first_name: string | null; last_name: string | n
 export async function roster() {
   const rows = await q(
     `select ${PLAYER_GATE}, ${STATS}
-     from players p
-     left join (${SEASON_LINES}) s on s.person_id = p.dbb_person and p.consent
+     from players p ${MEMBER_JOIN('$1')}
+     left join (${SEASON_LINES}) s on s.person_id = p.dbb_person and ${STATS_OK}
      where p.status = 'published'
-     group by p.id
+     group by p.id, m.id
      order by p.sort nulls last, p.jersey_number nulls last, p.id`,
     [TEAM_ID],
   );
   return rows.map((p) => ({ ...p, name: playerName(p), href: playerHref(p) }));
 }
 
-// key: the slug of a player with consent, or "nr-<number>" for a published player without consent.
+// key: the slug of a player who shows his name, or "nr-<number>" for a published player who does not.
 export async function player(key: string) {
   const nr = /^nr-(\d{1,3})$/.exec(key);
   const [p] = await q(
-    `select ${PLAYER_GATE}, case when p.consent then p.bio end as bio,
-            case when p.consent then p.dbb_person end as dbb_person, ${STATS}
-     from players p
-     left join (${SEASON_LINES}) s on s.person_id = p.dbb_person and p.consent
-     where p.status = 'published' and ${nr ? 'not p.consent and p.jersey_number = $2::int' : 'p.consent and p.slug = $2'}
-     group by p.id`,
+    `select ${PLAYER_GATE}, case when ${NAME_OK} then p.bio end as bio,
+            case when ${STATS_OK} then p.dbb_person end as dbb_person, ${STATS}
+     from players p ${MEMBER_JOIN('$1')}
+     left join (${SEASON_LINES}) s on s.person_id = p.dbb_person and ${STATS_OK}
+     where p.status = 'published' and ${nr ? `not ${NAME_OK} and p.jersey_number = $2::int` : `${NAME_OK} and p.slug = $2`}
+     group by p.id, m.id`,
     [TEAM_ID, nr ? nr[1] : key],
   );
   if (!p) return undefined;
@@ -176,16 +187,21 @@ export async function page(slug: string) {
   return p;
 }
 
+export async function isPlayerPhoto(id: string) {
+  const [r] = await q(`select exists (select 1 from players where photo = $1::uuid and status = 'published') as ok`, [id]);
+  return r.ok as boolean;
+}
+
 // Files are served only when a published page, post, partner or consented player references them.
 export async function isPublicFile(id: string) {
   const [r] = await q(
     `select exists (
-       select 1 from players where $1::uuid in (photo, clip) and consent and status = 'published'
+       select 1 from players p ${MEMBER_JOIN('$2')} where $1::uuid in (p.photo, p.clip) and ${PHOTO_OK} and p.status = 'published'
        union all select 1 from news where cover = $1::uuid and status = 'published'
        union all select 1 from news where status = 'published' and body like '%' || $1 || '%'
        union all select 1 from pages where body like '%' || $1 || '%'
      ) as ok`,
-    [id],
+    [id, TEAM_ID],
   );
   if (r.ok) return true;
   try {

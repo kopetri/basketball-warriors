@@ -1,0 +1,72 @@
+---
+// One-time link from a coach or admin: the member sets a password and is signed in. Also used for a forgotten password.
+import Base from '../../../layouts/Base.astro';
+import { linkMember, PASSWORD_MAX, PASSWORD_MIN, redeemLink, startSession } from '../../../lib/intern/auth';
+
+const token = Astro.params.token ?? '';
+let member = await linkMember(token);
+let error: { field: 'pw' | 'pw2'; text: string } | undefined;
+if (member && Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const pw = String(form.get('password') ?? '');
+  if (pw.length < PASSWORD_MIN) error = { field: 'pw', text: `Mindestens ${PASSWORD_MIN} Zeichen.` };
+  else if (pw.length > PASSWORD_MAX) error = { field: 'pw', text: `Höchstens ${PASSWORD_MAX} Zeichen.` };
+  else if (pw !== String(form.get('password2') ?? '')) error = { field: 'pw2', text: 'Die Passwörter stimmen nicht überein.' };
+  else {
+    const id = await redeemLink(token, pw);
+    if (id) {
+      await startSession(Astro.cookies, id);
+      return Astro.redirect('/intern', 303);
+    }
+    member = undefined;
+  }
+}
+// the token in the address does not leak to other sites: the middleware sets Referrer-Policy "same-origin"
+const err = (field: 'pw' | 'pw2') => (error?.field === field ? error.text : undefined);
+---
+
+<Base title={member ? 'Passwort festlegen' : 'Link nicht mehr gültig'} area="intern">
+  {
+    member ? (
+      <Fragment>
+        <section class="in top stack-8" aria-labelledby="page-title">
+          <h1 class="h2" id="page-title">Hallo {member.first_name}</h1>
+        </section>
+        <section class="in top end" aria-label="Passwort festlegen">
+          <form class="narrow stack-24" method="post" aria-labelledby="page-title">
+            <div class="field"><p class="meta">Anmeldename</p><p class="copy">{member.username}</p></div>
+            <input type="text" name="username" autocomplete="username" value={member.username} readonly hidden />
+            <div class:list={['field', { 'is-error': err('pw') }]}>
+              <label class="meta" for="einladung-pw">Passwort</label>
+              <input class="input copy" id="einladung-pw" name="password" type="password" autocomplete="new-password" required minlength={PASSWORD_MIN} aria-invalid={err('pw') ? 'true' : undefined} aria-describedby="einladung-pw-h" />
+              {err('pw') ? (
+                <p class="field-error copy" id="einladung-pw-h" role="alert"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>{err('pw')}</p>
+              ) : (
+                <p class="copy muted" id="einladung-pw-h">Mindestens {PASSWORD_MIN} Zeichen.</p>
+              )}
+            </div>
+            <div class:list={['field', { 'is-error': err('pw2') }]}>
+              <label class="meta" for="einladung-pw2">Passwort wiederholen</label>
+              <input class="input copy" id="einladung-pw2" name="password2" type="password" autocomplete="new-password" required aria-invalid={err('pw2') ? 'true' : undefined} aria-describedby={err('pw2') ? 'einladung-pw2-e' : undefined} />
+              {err('pw2') && <p class="field-error copy" id="einladung-pw2-e" role="alert"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>{err('pw2')}</p>}
+            </div>
+            <button class="btn btn-primary h6 btn-block" type="submit">Los geht’s</button>
+          </form>
+        </section>
+      </Fragment>
+    ) : (
+      <Fragment>
+        <section class="in top stack-8" aria-labelledby="page-title">
+          <h1 class="h2" id="page-title">Link nicht mehr gültig</h1>
+          <p class="copy muted">Frag deinen Trainer nach einem neuen Link.</p>
+        </section>
+        <section class="in top end" aria-label="Anmeldung">
+          <div class="narrow stack-8">
+            <p class="copy muted">Passwort schon festgelegt?</p>
+            <a class="btn btn-secondary h6 btn-block" href="/intern/anmelden">Zur Anmeldung</a>
+          </div>
+        </section>
+      </Fragment>
+    )
+  }
+</Base>

@@ -1,0 +1,117 @@
+---
+// Own profile: number, name, position or role, photo, the three switches for the public site, a new password and
+// signing out.
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/intern/Icon.astro';
+import { media } from '../../lib/format';
+import { changePassword, PASSWORD_MIN, PASSWORD_MAX } from '../../lib/intern/auth';
+import { fullName, memberById, ROLES, setVisibility } from '../../lib/intern/members';
+
+const me = Astro.locals.member!;
+type Field = 'alt' | 'neu' | 'neu2';
+let error: { field: Field; text: string } | undefined;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = String(form.get('action') ?? '');
+  // only ever the own profile: the id comes from the session, not from the form
+  if (action === 'visibility') {
+    await setVisibility(me.id, { show_name: form.has('show_name'), show_photo: form.has('show_photo'), show_stats: form.has('show_stats') });
+    return Astro.redirect('/intern/profil#profil-web-title', 303);
+  } else if (action === 'password') {
+    const next = String(form.get('password') ?? '');
+    if (next !== String(form.get('password2') ?? '')) error = { field: 'neu2', text: 'Die Passwörter stimmen nicht überein.' };
+    else {
+      const result = await changePassword(Astro.cookies, me.id, String(form.get('current') ?? '').slice(0, PASSWORD_MAX), next);
+      if (!result) return Astro.redirect('/intern/profil#profil-pw-title', 303);
+      if (result === 'blocked') error = { field: 'alt', text: 'Zu viele Versuche. Probier es in 15 Minuten noch einmal.' };
+      if (result === 'current') error = { field: 'alt', text: 'Das Passwort stimmt nicht.' };
+      if (result === 'short') error = { field: 'neu', text: `Mindestens ${PASSWORD_MIN} Zeichen.` };
+      if (result === 'long') error = { field: 'neu', text: `Höchstens ${PASSWORD_MAX} Zeichen.` };
+    }
+    Astro.response.status = 422;
+  } else {
+    return new Response(null, { status: 400 });
+  }
+}
+const err = (field: Field) => (error?.field === field ? error.text : undefined);
+
+const row = await memberById(me.id);
+const m = row ?? me;
+const role = ROLES.find(([r]) => r === m.role)![1];
+// players show their position, as on the public site; everyone else the role
+const what = (m.role === 'spieler' && row?.position) || role;
+const switches = [
+  { name: 'show_photo', label: 'Foto', on: m.show_photo },
+  { name: 'show_name', label: 'Name', on: m.show_name },
+  { name: 'show_stats', label: 'Statistik', on: m.show_stats },
+];
+---
+
+<Base title="Profil" area="intern" active="profil">
+  <section class="in top stack-8" aria-labelledby="page-title">
+    <h1 class="h2" id="page-title">Profil</h1>
+  </section>
+
+  <section class="in top" aria-label="Deine Angaben">
+    <div class="player-head compact">
+      {row?.photo ? (
+        <img class="player-photo photo" src={media(row.photo, 320)} alt="Dein Foto" />
+      ) : (
+        <div class="player-photo photo-none" aria-hidden="true"><svg class="silhouette" viewBox="4 4 16 17"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2z"></path></svg></div>
+      )}
+      <div class="player-text stack-8">
+        <p class="h4">{fullName(m)}</p>
+        <p class="copy muted">{m.jersey_number !== null ? `Nr. ${m.jersey_number} · ${what}` : what}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="in top" aria-labelledby="profil-web-title">
+    <div class="narrow">
+      <div class="list-head"><h2 class="meta" id="profil-web-title">Auf der Website zeigen</h2></div>
+      <form method="post" data-autosubmit>
+        <input type="hidden" name="action" value="visibility" />
+        {switches.map((sw) => (
+          <label class="switch-row"><span class="stack-8"><span class="copy">{sw.label}</span><span class="meta muted">{sw.on ? 'Öffentlich sichtbar' : 'Nicht öffentlich'}</span></span><input type="checkbox" role="switch" name={sw.name} checked={sw.on} /><span class="switch" aria-hidden="true"></span></label>
+        ))}
+        <noscript><button class="btn btn-secondary h6 btn-block" type="submit" style="margin-top:var(--space-24)">Speichern</button></noscript>
+      </form>
+    </div>
+  </section>
+
+  <section class="in top" aria-labelledby="profil-pw-title">
+    <form class="narrow stack-24" method="post" action="/intern/profil#profil-pw-title" aria-labelledby="profil-pw-title">
+      <input type="hidden" name="action" value="password" />
+      <div class="list-head"><h2 class="meta" id="profil-pw-title">Passwort ändern</h2></div>
+      <input type="text" name="username" autocomplete="username" value={m.username} readonly hidden />
+      <div class:list={['field', { 'is-error': err('alt') }]}>
+        <label class="meta" for="profil-pw-alt">Aktuelles Passwort</label>
+        <input class="input copy" id="profil-pw-alt" name="current" type="password" autocomplete="current-password" required aria-invalid={err('alt') ? 'true' : undefined} aria-describedby={err('alt') ? 'profil-pw-alt-e' : undefined} />
+        {err('alt') && <p class="field-error copy" id="profil-pw-alt-e" role="alert"><Icon name="x" sm />{err('alt')}</p>}
+      </div>
+      <div class:list={['field', { 'is-error': err('neu') }]}>
+        <label class="meta" for="profil-pw-neu">Neues Passwort</label>
+        <input class="input copy" id="profil-pw-neu" name="password" type="password" autocomplete="new-password" required minlength={PASSWORD_MIN} aria-invalid={err('neu') ? 'true' : undefined} aria-describedby="profil-pw-neu-h" />
+        {err('neu') ? <p class="field-error copy" id="profil-pw-neu-h" role="alert"><Icon name="x" sm />{err('neu')}</p> : <p class="copy muted" id="profil-pw-neu-h">Mindestens {PASSWORD_MIN} Zeichen.</p>}
+      </div>
+      <div class:list={['field', { 'is-error': err('neu2') }]}>
+        <label class="meta" for="profil-pw-neu2">Neues Passwort wiederholen</label>
+        <input class="input copy" id="profil-pw-neu2" name="password2" type="password" autocomplete="new-password" required aria-invalid={err('neu2') ? 'true' : undefined} aria-describedby={err('neu2') ? 'profil-pw-neu2-e' : undefined} />
+        {err('neu2') && <p class="field-error copy" id="profil-pw-neu2-e" role="alert"><Icon name="x" sm />{err('neu2')}</p>}
+      </div>
+      <button class="btn btn-primary h6 btn-block" type="submit">Passwort speichern</button>
+    </form>
+  </section>
+
+  <section class="in top end" aria-label="Abmelden">
+    <form class="narrow" method="post" action="/intern/abmelden">
+      <button class="btn btn-secondary h6 btn-block" type="submit">Abmelden</button>
+    </form>
+  </section>
+</Base>
+
+<script>
+  // The switches take effect at once, without a save button (the button is there without JavaScript).
+  const form = document.querySelector<HTMLFormElement>('form[data-autosubmit]');
+  form?.addEventListener('change', () => form.requestSubmit());
+</script>

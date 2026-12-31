@@ -1,0 +1,98 @@
+---
+// Offer a ride to an away game (or change the own offer): place, time and free seats. Only for members who said
+// yes to the game. The stepper works without JavaScript: minus and plus post the form, which comes back with the
+// new number; the script below only saves that round trip.
+import Base from '../../../../layouts/Base.astro';
+import Icon from '../../../../components/intern/Icon.astro';
+import { eventByKey, eventLabel, ownAnswers } from '../../../../lib/intern/events';
+import { offerRide, ridesFor } from '../../../../lib/intern/rides';
+
+const MAX_SEATS = 8; // same limit as offerRide()
+const member = Astro.locals.member!;
+const event = await eventByKey(`g-${Astro.params.id}`);
+if (!event?.game || event.home) return Astro.rewrite('/404');
+const matchId: number = event.game.match_id;
+const page = event.href;
+const yes = (await ownAnswers(member.id, [event.key])).get(event.key)?.answer === 'yes';
+if (!yes || event.started || event.cancelled) return Astro.redirect(`${page}#fahrt-title`, 303);
+
+const mine = (await ridesFor(matchId)).find((r) => r.driver_id === member.id);
+let origin = mine?.origin ?? '';
+let time = mine?.depart_time ?? '';
+let seats = mine?.seats ?? 3;
+let error: string | undefined;
+// "17", "17.30", "1730", "17:30 Uhr" → "17:30"
+const clock = (raw: string) => {
+  const m = /^(\d{1,2})[:.]?(\d{2})?$/.exec(raw.replace(/\s*uhr$/i, '').trim());
+  return m ? `${m[1].padStart(2, '0')}:${m[2] ?? '00'}` : raw.trim();
+};
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  origin = String(form.get('origin') ?? '').slice(0, 80);
+  time = String(form.get('time') ?? '').slice(0, 20);
+  const step = String(form.get('action') ?? '');
+  seats = Math.round(Number(form.get('seats'))) || 1;
+  if (step === 'minus') seats -= 1;
+  if (step === 'plus') seats += 1;
+  seats = Math.min(MAX_SEATS, Math.max(1, seats));
+  if (step !== 'minus' && step !== 'plus') {
+    error = await offerRide(matchId, member.id, origin, clock(time), seats);
+    if (!error) return Astro.redirect(`${page}#fahrt-title`, 303);
+    Astro.response.status = 422;
+  }
+}
+const originError = error?.includes('Abfahrtsort') ? error : undefined;
+const timeError = error?.includes('Uhrzeit') ? error : undefined;
+const seatsError = error && !originError && !timeError ? error : undefined;
+---
+
+<Base title="Fahrgemeinschaft" area="intern" active="termine">
+  <section class="in top stack-8" aria-labelledby="page-title">
+    <a class="link meta" href={`${page}#fahrt-title`} style="align-self:flex-start">← Spiel</a>
+    <h1 class="h2" id="page-title">Fahr&shy;gemeinschaft</h1>
+    <p class="meta">{eventLabel(event)}</p>
+  </section>
+  <section class="in top end">
+    <form class="narrow stack-24" method="post" aria-labelledby="page-title" data-ride-form>
+      {/* first submit button of the form: Return in a field offers the seats instead of pressing "minus" */}
+      <button class="sr" type="submit" name="action" value="offer" tabindex="-1" aria-hidden="true"></button>
+      <div class:list={['field', { 'is-error': originError }]}>
+        <label class="meta" for="fahrt-ort">Abfahrtsort</label>
+        <input class="input copy" id="fahrt-ort" name="origin" type="text" maxlength="80" value={origin} aria-invalid={originError ? 'true' : undefined} aria-describedby={originError ? 'fahrt-ort-e' : undefined} />
+        {originError && <p class="field-error copy" id="fahrt-ort-e" role="alert"><Icon name="x" sm />{originError}</p>}
+      </div>
+      <div class:list={['field', { 'is-error': timeError }]}>
+        <label class="meta" for="fahrt-zeit">Uhrzeit</label>
+        <input class="input copy" id="fahrt-zeit" name="time" type="text" inputmode="numeric" autocomplete="off" maxlength="20" value={time} aria-invalid={timeError ? 'true' : undefined} aria-describedby={timeError ? 'fahrt-zeit-e' : undefined} />
+        {timeError && <p class="field-error copy" id="fahrt-zeit-e" role="alert"><Icon name="x" sm />{timeError}</p>}
+      </div>
+      <div class="stack-8">
+        <p class="meta" id="fahrt-plaetze">Freie Plätze</p>
+        <div class="stepper" role="group" aria-labelledby="fahrt-plaetze"><button class="step" type="submit" name="action" value="minus" aria-label="Ein Platz weniger" disabled={seats <= 1} data-step="-1"><Icon name="minus" /></button><output class="copy step-value" aria-live="polite">{seats}</output><button class="step" type="submit" name="action" value="plus" aria-label="Ein Platz mehr" disabled={seats >= MAX_SEATS} data-step="1"><Icon name="plus" /></button></div>
+        <input type="hidden" name="seats" value={seats} data-max={MAX_SEATS} />
+        {seatsError && <p class="field-error copy" role="alert"><Icon name="x" sm />{seatsError}</p>}
+      </div>
+      <button class="btn btn-primary h6 btn-block" type="submit" name="action" value="offer">Plätze anbieten</button>
+    </form>
+  </section>
+</Base>
+
+<script>
+  // Minus and plus change the number in place; without this script they post the form.
+  const form = document.querySelector<HTMLFormElement>('[data-ride-form]');
+  const input = form?.querySelector<HTMLInputElement>('input[name="seats"]');
+  const output = form?.querySelector('output');
+  if (form && input && output) {
+    const steps = [...form.querySelectorAll<HTMLButtonElement>('[data-step]')];
+    const max = Number(input.dataset.max);
+    for (const button of steps) {
+      button.addEventListener('click', (e) => {
+        e.preventDefault();
+        const seats = Math.min(max, Math.max(1, Number(input.value) + Number(button.dataset.step)));
+        input.value = String(seats);
+        output.textContent = String(seats);
+        for (const b of steps) b.disabled = Number(b.dataset.step) < 0 ? seats <= 1 : seats >= max;
+      });
+    }
+  }
+</script>

@@ -51,3 +51,14 @@ img.photo, video.photo { display: block; height: auto; }
   .sec { grid-template-columns: minmax(0, 1fr); gap: var(--space-24); }
 }
 .page article > .h2, .page section > .h1, .sec .card .meta { hyphens: auto; overflow-wrap: anywhere; }
+
+/* Internal area */
+/* "Abmelden" is a form button that looks like the other menu entries. */
+.page button.nav-a { background: none; border-width: 0 0 var(--stroke-bold); padding: 0; cursor: pointer; }
+.page form.inline { display: contents; }
+/* An open sheet locks the page behind it. */
+body:has(.sheet-layer) { overflow: hidden; }
+.sheet h2:focus { outline: none; }
+
+/* A link styled as button centres its words like a button does (two lines on narrow phones). */
+.page a.btn { text-align: center; }

@@ -16,6 +16,12 @@ const WEB_TABLES = [
   'players', 'news', 'pages', 'partners', 'directus_files',
 ];
 
+// The internal area is written by the website: the web role may change these tables, and only these.
+const WEB_WRITE_TABLES = [
+  'intern_members', 'intern_tokens', 'intern_sessions', 'intern_responses', 'intern_cancelled_trainings',
+  'intern_rides', 'intern_ride_passengers', 'intern_duties',
+];
+
 if (!Number.isInteger(TEAM_ID) || TEAM_ID <= 0) throw new Error('TEAM_ID missing');
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 process.on('SIGTERM', () => process.exit(0));
@@ -55,6 +61,7 @@ async function ensureSchema() {
     // CMS tables appear only after the Directus bootstrap, so grant on whatever exists by now.
     const { rows } = await c.query('select t from unnest($1::text[]) t where to_regclass(t) is not null', [WEB_TABLES]);
     if (rows.length) await c.query(`grant select on ${rows.map((r) => c.escapeIdentifier(r.t)).join(', ')} to web`);
+    await c.query(`grant select, insert, update, delete on ${WEB_WRITE_TABLES.map((t) => c.escapeIdentifier(t)).join(', ')} to web`);
   } finally {
     c.release();
   }

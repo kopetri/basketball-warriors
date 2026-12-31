@@ -1,0 +1,188 @@
+---
+// One game. Everyone answers here. Home game: the four duties. Away game: the rides. Coaches also see who is in,
+// out or open and enter answers for others. Every action is a form post to this page, checked on the server.
+import Base from '../../../layouts/Base.astro';
+import NextGame from '../../../components/NextGame.astro';
+import OwnAnswer from '../../../components/intern/OwnAnswer.astro';
+import AnswerGroups from '../../../components/intern/AnswerGroups.astro';
+import AbsageSheet from '../../../components/intern/AbsageSheet.astro';
+import AntwortSheet from '../../../components/intern/AntwortSheet.astro';
+import Avatar from '../../../components/intern/Avatar.astro';
+import Sheet from '../../../components/intern/Sheet.astro';
+import Status from '../../../components/intern/Status.astro';
+import { isCoach } from '../../../lib/intern/auth';
+import { answerPost, answersFor, eventByKey, eventLabel, ownAnswers } from '../../../lib/intern/events';
+import { assignDuty, dropDuty, dutiesFor, takeDuty } from '../../../lib/intern/duties';
+import { joinRide, leaveRide, ridesFor, withdrawRide } from '../../../lib/intern/rides';
+import { fullName, listMembers, memberPhotos } from '../../../lib/intern/members';
+
+const member = Astro.locals.member!;
+const me = member.id;
+const coach = isCoach(member);
+const event = await eventByKey(`g-${Astro.params.id}`);
+if (!event?.game) return Astro.rewrite('/404');
+const game = event.game;
+const matchId: number = game.match_id;
+const key = event.key;
+const page = event.href;
+const params = Astro.url.searchParams;
+// answers, duties and rides can change until the game starts
+const open = !event.cancelled && !event.started;
+
+let sheet = params.has('absage') ? 'absage' : params.has('antwort') ? 'antwort' : params.has('dienst') ? 'dienst' : undefined;
+let targetId = Number(params.get('antwort'));
+let error = false;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = String(form.get('action') ?? '');
+  let anchor = 'antwort-title';
+  if (action.endsWith('-duty')) {
+    const duty = String(form.get('duty') ?? '');
+    if (open && event.home) {
+      if (action === 'take-duty') await takeDuty(matchId, duty, me, me);
+      if (action === 'drop-duty') await dropDuty(matchId, duty, me);
+      if (action === 'assign-duty' && coach) {
+        const pick = String(form.get('dienst') ?? '');
+        const who = pick === 'frei' ? null : (await listMembers()).find((m) => m.id === Number(pick))?.id;
+        if (who !== undefined) await assignDuty(matchId, duty, who, me);
+      }
+    }
+    // the duty comes from the form: only a well-formed one goes into the address
+    anchor = /^[a-z]{1,20}$/.test(duty) ? `dienst-${duty}` : 'dienste-title';
+  } else if (action.endsWith('-ride')) {
+    anchor = 'fahrt-title';
+    if (open && !event.home) {
+      const rideId = Number(form.get('ride'));
+      if (action === 'join-ride' && Number.isInteger(rideId) && rideId > 0 && rideId < 2 ** 31) {
+        // riding needs the own yes; a driver does not ride along elsewhere
+        const yes = (await ownAnswers(me, [key])).get(key)?.answer === 'yes';
+        const drives = (await ridesFor(matchId)).some((r) => r.driver_id === me);
+        if (yes && !drives) await joinRide(matchId, rideId, me);
+        anchor = `fahrt-${rideId}`;
+      }
+      if (action === 'leave-ride') await leaveRide(matchId, me);
+      if (action === 'withdraw-ride') await withdrawRide(matchId, me);
+    }
+  } else {
+    const result = await answerPost(action, form, member, key);
+    if (result && !result.done) {
+      sheet = result.sheet;
+      targetId = result.target ?? targetId;
+      error = true;
+      Astro.response.status = 422;
+    } else if (result?.done && result.target) anchor = `person-${result.target}`;
+  }
+  if (!error) return Astro.redirect(`${page}#${anchor}`, 303);
+}
+
+const own = (await ownAnswers(me, [key])).get(key)?.answer;
+const rows = coach ? await answersFor(key) : [];
+const photos = await memberPhotos();
+const target = coach && open ? rows.find((r) => r.id === targetId && r.id !== me) : undefined;
+const label = eventLabel(event);
+// The own answer shows while the game is ahead; after the start only if there is one.
+const showAnswer = !event.cancelled && (open || !!own);
+
+type Person = { id: number; first_name: string; last_name: string; jersey_number: number | null };
+const nr = (p: Person) => (p.jersey_number !== null ? `Nr. ${p.jersey_number}` : fullName(p));
+const who = (p: Person) => [p.id === me ? 'Du' : fullName(p), p.jersey_number !== null ? `Nr. ${p.jersey_number}` : null].filter(Boolean).join(' · ');
+
+// Home game: always four duties. Everyone takes a free one, coaches assign.
+const duties = event.home ? await dutiesFor(matchId) : [];
+const sheetDuty = coach && open && sheet === 'dienst' ? duties.find((d) => d.key === params.get('dienst')) : undefined;
+const members = sheetDuty ? await listMembers() : [];
+// soft hyphen for narrow phones, as in the design system
+const dutyTitle = (text: string) => text.replace('Anzeigetafel', 'Anzeige\u00adtafel');
+
+// Away game: offers only. Riding along and offering need the own yes.
+const rides = event.home ? [] : await ridesFor(matchId);
+const canRide = open && own === 'yes';
+const myOffer = rides.find((r) => r.driver_id === me);
+const myRide = rides.find((r) => r.passengers.some((p) => p.id === me));
+---
+
+<Base title={event.title} area="intern" active="termine">
+  <section class="in top stack-8">
+    <a class="link meta" href="/intern" style="align-self:flex-start">← Termine</a>
+    <NextGame game={game} size="xl" label={event.cancelled ? 'Abgesagt' : ''} fit />
+  </section>
+
+  {showAnswer && <OwnAnswer event={event} own={own} editing={params.has('aendern')} absageHref={`${page}?absage=1`} changeHref={`${page}?aendern=1#antwort-title`} />}
+
+  {coach && <AnswerGroups rows={rows} me={me} photos={photos} locked={!open} editHref={(id) => `${page}?antwort=${id}`} />}
+
+  {
+    event.home ? (
+      <section class="in top end" aria-labelledby="dienste-title">
+        <div class="list-head"><h2 class="meta" id="dienste-title">Dienste</h2></div>
+        <ul>
+          {duties.map((d) => {
+            const id = `dienst-${d.key}`;
+            const mine = d.member?.id === me;
+            return (
+              <li class="item">
+                <Avatar empty={!d.member} photo={d.member && photos.get(d.member.id)} />
+                <div class="item-body"><p class="item-title h4" id={id}>{dutyTitle(d.label)}</p><p class="copy muted">{d.member ? who(d.member) : 'Frei'}</p></div>
+                {open && !coach && !d.member && <div class="item-answer"><button class="btn btn-secondary h6" type="submit" form={`${id}-form`} name="action" value="take-duty" aria-describedby={id}>Übernehme ich</button></div>}
+                {open && !coach && mine && <div class="item-end"><button class="link meta" type="submit" form={`${id}-form`} name="action" value="drop-duty" aria-describedby={id}>Abgeben</button></div>}
+                {open && coach && <div class="item-end"><a class="link meta" href={`${page}?dienst=${d.key}`} aria-describedby={id}>{d.member ? 'Ändern' : 'Zuweisen'}</a></div>}
+                {open && !coach && <form class="inline" id={`${id}-form`} method="post"><input type="hidden" name="duty" value={d.key} /></form>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ) : (
+      <section class="in top end stack-24" aria-labelledby="fahrt-title">
+        <div>
+          <div class="list-head"><h2 class="meta" id="fahrt-title">Fahrgemeinschaften</h2></div>
+          {rides.length > 0 && (
+            <ul>
+              {rides.map((r) => {
+                const id = `fahrt-${r.id}`;
+                const driving = r.driver_id === me;
+                const mine = myRide?.id === r.id;
+                const others = r.passengers.filter((p) => p.id !== me);
+                // a driver does not ride along elsewhere
+                const choose = canRide && !myOffer && !mine;
+                return (
+                  <li class="item">
+                    <Avatar photo={photos.get(r.driver_id)} />
+                    <div class="item-body"><p class="item-title h4" id={id}>{driving ? 'Du' : fullName(r.driver)}</p><p class="copy muted">Ab {r.origin} · {r.depart_time} Uhr</p><p class="copy muted">{r.free} von {r.seats} frei{others.length > 0 && ` · Mit ${others.map(nr).join(', ')}`}</p></div>
+                    {driving && open && <div class="item-end"><a class="link meta" href={`${page}/fahrt`} aria-describedby={id}>Ändern</a><button class="link meta" type="submit" form={`${id}-form`} name="action" value="withdraw-ride" aria-describedby={id}>Zurückziehen</button></div>}
+                    {choose && r.free > 0 && !myRide && <div class="item-answer"><button class="btn btn-primary h6" type="submit" form={`${id}-form`} name="action" value="join-ride" aria-describedby={id}>Ich fahre mit</button></div>}
+                    {mine && <div class="item-answer"><Status icon="check">Du fährst mit</Status>{open && <button class="link meta" type="submit" form={`${id}-form`} name="action" value="leave-ride" aria-describedby={id}>Platz freigeben</button>}</div>}
+                    {choose && r.free > 0 && myRide && <div class="item-answer"><button class="link meta" type="submit" form={`${id}-form`} name="action" value="join-ride" aria-describedby={id}>Stattdessen hier mitfahren</button></div>}
+                    {choose && r.free <= 0 && <div class="item-answer"><Status icon="off" muted>Voll</Status></div>}
+                    {open && <form class="inline" id={`${id}-form`} method="post"><input type="hidden" name="ride" value={r.id} /></form>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+        {canRide && !myOffer && <a class="btn btn-secondary h6 btn-block narrow" href={`${page}/fahrt`}>Plätze anbieten</a>}
+        {open && own !== 'yes' && <p class="copy muted">Mitfahren geht nach deiner Zusage.</p>}
+      </section>
+    )
+  }
+
+  <Fragment slot="sheet">
+    {open && sheet === 'absage' && <AbsageSheet eventKey={key} context={label} close={`${page}#antwort-title`} error={error} />}
+    {sheet === 'antwort' && target && <AntwortSheet eventKey={key} context={label} close={`${page}#person-${target.id}`} target={target} error={error} />}
+    {
+      sheetDuty && (
+        <Sheet title={`${sheetDuty.label} zuweisen`} close={`${page}#dienst-${sheetDuty.key}`} context={label} id="sheet-dienst">
+          <form class="stack-24" method="post">
+            <input type="hidden" name="action" value="assign-duty" /><input type="hidden" name="duty" value={sheetDuty.key} />
+            <fieldset class="choice"><legend class="sr">Person</legend>
+              <label class="option"><input type="radio" name="dienst" value="frei" checked={!sheetDuty.member} /><span class="option-mark"></span><span class="copy">Frei</span></label>
+              {members.map((m) => <label class="option"><input type="radio" name="dienst" value={m.id} checked={sheetDuty.member?.id === m.id} /><span class="option-mark"></span><span class="copy">{who(m)}</span></label>)}
+            </fieldset>
+            <div class="btn-pair"><a class="btn btn-secondary h6" href={`${page}#dienst-${sheetDuty.key}`}>Abbrechen</a><button class="btn btn-primary h6" type="submit">Speichern</button></div>
+          </form>
+        </Sheet>
+      )
+    }
+  </Fragment>
+</Base>

@@ -1,0 +1,16 @@
+---
+// The pair "Bin dabei" and "Kann nicht" of an open event. "Bin dabei" posts the answer, "Kann nicht" opens the
+// sheet with the reasons (a link, so it works without JavaScript). The form sits next to the pair and the button
+// points to it, so the pair keeps the markup of the design system.
+interface Props {
+  eventKey: string;
+  absageHref: string;
+  // ids of the date and title of the row, for screen readers
+  describedby?: string;
+}
+const { eventKey, absageHref, describedby } = Astro.props;
+const formId = `antwort-${eventKey}`;
+---
+
+<div class="btn-pair"><button class="btn btn-primary h6" type="submit" form={formId} aria-describedby={describedby}>Bin dabei</button><a class="btn btn-secondary h6" href={absageHref} aria-describedby={describedby}>Kann nicht</a></div>
+<form class="inline" id={formId} method="post"><input type="hidden" name="action" value="answer" /><input type="hidden" name="key" value={eventKey} /></form>

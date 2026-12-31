@@ -1,0 +1,81 @@
+---
+// Termine: one chronological list from the next event on (EventRow). Players see their own answer only,
+// coaches also the counts. Every action is a form post to this page.
+import Base from '../../layouts/Base.astro';
+import AnswerButtons from '../../components/intern/AnswerButtons.astro';
+import AbsageSheet from '../../components/intern/AbsageSheet.astro';
+import Icon from '../../components/intern/Icon.astro';
+import Status from '../../components/intern/Status.astro';
+import { isCoach } from '../../lib/intern/auth';
+import { answerPost, eventLabel, ownAnswers, tallies, upcomingEvents } from '../../lib/intern/events';
+
+const member = Astro.locals.member!;
+const coach = isCoach(member);
+const rowId = (key: string) => `termin-${key}`;
+
+let absageKey = Astro.url.searchParams.get('absage');
+let absageError = false;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const key = String(form.get('key') ?? '');
+  const result = await answerPost(String(form.get('action') ?? ''), form, member, key);
+  if (result && !result.done && result.sheet === 'absage') {
+    absageKey = key;
+    absageError = true;
+    Astro.response.status = 422;
+  } else {
+    // the key comes from the form: only a well-formed one goes into the address
+    return Astro.redirect(/^[gt]-[0-9-]{1,10}$/.test(key) ? `/intern#${rowId(key)}` : '/intern', 303);
+  }
+}
+
+const events = await upcomingEvents();
+const keys = events.map((e) => e.key);
+const own = await ownAnswers(member.id, keys);
+const counts = coach ? await tallies(keys) : undefined;
+const editing = Astro.url.searchParams.get('aendern');
+const absage = events.find((e) => e.key === absageKey && !e.cancelled);
+const playbook = process.env.PLAYBOOK_URL;
+---
+
+<Base title="Termine" area="intern" active="termine">
+  <section class="in top stack-8" aria-labelledby="page-title">
+    <h1 class="h2" id="page-title">Termine</h1>
+    {playbook && <a class="link meta" href={playbook} target="_blank" rel="noopener noreferrer" style="align-self:flex-start">Playbook<Icon name="ne" sm /></a>}
+  </section>
+
+  <section class="in top end" aria-label="Terminliste">
+    <ul>
+      {
+        events.map((e) => {
+          const off = e.cancelled;
+          const answer = off ? undefined : own.get(e.key)?.answer;
+          const open = !off && (!answer || editing === e.key);
+          const n = counts?.get(e.key);
+          const idD = `${rowId(e.key)}-d`;
+          const idT = `${rowId(e.key)}-t`;
+          const desc = `${idD} ${idT}`;
+          // games open for everyone, trainings only for coaches
+          const link = !off && (e.kind === 'game' || coach);
+          return (
+            <li class:list={['item', { 'is-off': off }]} id={rowId(e.key)}>
+              <div class="item-body">
+                <p class="meta" id={idD}>{e.when}</p>
+                {link ? <a class="item-link item-title h4" id={idT} href={e.href}>{e.title}</a> : <p class="item-title h4" id={idT}>{e.title}</p>}
+                {!coach && !off && e.kind === 'game' && e.place && <p class="copy muted">{e.place}</p>}
+                {n && !off && <p class="tally copy muted"><span class="tally-item"><Icon name="check" sm /><span>{n.yes} dabei</span></span><span class="tally-item"><Icon name="x" sm /><span>{n.no} abgesagt</span></span><span class="tally-item"><Icon name="clock" sm /><span>{n.open} offen</span></span></p>}
+                {!open && answer === 'yes' && <Status icon="check">Dabei</Status>}
+                {!open && answer === 'no' && <Status icon="x" muted>Abgesagt</Status>}
+                {off && <Status icon="off" muted>Fällt aus</Status>}
+              </div>
+              {!open && answer && <div class="item-end"><a class="link meta" href={`/intern?aendern=${e.key}#${rowId(e.key)}`} aria-describedby={desc}>Ändern</a></div>}
+              {open && <div class="item-answer"><AnswerButtons eventKey={e.key} absageHref={`/intern?absage=${e.key}`} describedby={desc} /></div>}
+            </li>
+          );
+        })
+      }
+    </ul>
+  </section>
+
+  <Fragment slot="sheet">{absage && <AbsageSheet eventKey={absage.key} context={eventLabel(absage)} close={`/intern#${rowId(absage.key)}`} error={absageError} />}</Fragment>
+</Base>

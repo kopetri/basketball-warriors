@@ -1,0 +1,14 @@
+---
+// Access of a member as StatusTag: icon plus word. "Aktiv" in ink, an open or expired invitation muted.
+interface Props {
+  state: 'aktiv' | 'eingeladen' | 'abgelaufen';
+  as?: 'p' | 'span';
+}
+const { state, as: Tag = 'span' } = Astro.props;
+---
+
+{state === 'aktiv' ? (
+  <Tag class="status copy"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"></path></svg>Aktiv</Tag>
+) : (
+  <Tag class="status copy muted"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5h4"></path></svg>{state === 'eingeladen' ? 'Eingeladen' : 'Abgelaufen'}</Tag>
+)}

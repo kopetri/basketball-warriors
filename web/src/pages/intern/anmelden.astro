@@ -1,0 +1,41 @@
+---
+import Base from '../../layouts/Base.astro';
+import { login, startSession } from '../../lib/intern/auth';
+
+if (Astro.locals.member) return Astro.redirect('/intern', 303);
+let error: string | undefined;
+let username = '';
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  username = String(form.get('username') ?? '').slice(0, 60);
+  // behind the Cloudflare tunnel the visitor's address arrives in this header; it only feeds the login brake
+  const address = Astro.request.headers.get('cf-connecting-ip') ?? Astro.clientAddress;
+  const result = await login(username, String(form.get('password') ?? '').slice(0, 200), address);
+  if (result === 'blocked') error = 'Zu viele Versuche. Probier es in 15 Minuten noch einmal.';
+  else if (!result) error = 'Anmeldename oder Passwort stimmt nicht.';
+  else {
+    await startSession(Astro.cookies, result.id);
+    return Astro.redirect('/intern', 303);
+  }
+  Astro.response.status = 401;
+}
+---
+
+<Base title="Anmelden" area="intern">
+  <section class="in top stack-8" aria-labelledby="page-title">
+    <h1 class="h2" id="page-title">Anmelden</h1>
+  </section>
+
+  <section class="in top end" aria-label="Anmeldung">
+    <form class="narrow stack-24" method="post" aria-labelledby="page-title">
+      <div class="field"><label class="meta" for="login-user">Anmeldename</label><input class="input copy" id="login-user" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required value={username} /></div>
+      <div class:list={['field', { 'is-error': error }]}>
+        <label class="meta" for="login-pw">Passwort</label>
+        <input class="input copy" id="login-pw" name="password" type="password" autocomplete="current-password" required aria-invalid={error ? 'true' : undefined} aria-describedby={error ? 'login-pw-e' : undefined} />
+        {error && <p class="field-error copy" id="login-pw-e" role="alert"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>{error}</p>}
+      </div>
+      <button class="btn btn-primary h6 btn-block" type="submit">Anmelden</button>
+      <p class="copy muted">Kein Zugang? Frag deinen Trainer.</p>
+    </form>
+  </section>
+</Base>

@@ -70,6 +70,9 @@ services:
       SITE_URL: ${SITE_URL:-https://warriors.hartwig-bw.de}
       # optional: recipient of the "Partner werden" mail links
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      # optional, internal area: link to the playbook on the list of events, address of the CMS for photo uploads
+      PLAYBOOK_URL: ${PLAYBOOK_URL:-}
+      CMS_URL: ${CMS_URL:-}
     networks: [default, tunnel]
 
   backup:

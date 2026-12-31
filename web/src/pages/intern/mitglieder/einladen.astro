@@ -1,0 +1,91 @@
+---
+// Invite a member: the form creates the member and a one-time link. The link is shown in the answer to the POST
+// only (just its hash is stored), so there is no redirect. The login name is free to choose; left empty, it is
+// derived from the first name. The invited person reads it on the page behind the link.
+import Base from '../../../layouts/Base.astro';
+import LinkField from '../../../components/intern/LinkField.astro';
+import { isAdmin, isCoach, type Role } from '../../../lib/intern/auth';
+import { inviteMember, ROLES } from '../../../lib/intern/members';
+
+const me = Astro.locals.member!;
+if (!isCoach(me)) return Astro.rewrite('/404');
+const admin = isAdmin(me);
+
+type Field = 'vorname' | 'nummer' | 'anmeldename' | 'rolle';
+let error: { field: Field; text: string } | undefined;
+let done: { first: string; url: string } | undefined;
+const v = { first_name: '', last_name: '', number: '', username: '', role: 'spieler' as string };
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (String(form.get('action') ?? '') !== 'invite') return new Response(null, { status: 400 });
+  v.first_name = String(form.get('first_name') ?? '').trim().slice(0, 40);
+  v.last_name = String(form.get('last_name') ?? '').trim().slice(0, 40);
+  v.number = String(form.get('jersey_number') ?? '').trim().slice(0, 4);
+  v.username = String(form.get('username') ?? '').trim().toLowerCase().slice(0, 40);
+  // coaches invite players only: the role of the form counts for admins
+  v.role = admin ? String(form.get('role') ?? '') : 'spieler';
+
+  if (!v.first_name) error = { field: 'vorname', text: 'Gib den Vornamen an.' };
+  else if (v.number && !/^\d{1,2}$/.test(v.number)) error = { field: 'nummer', text: 'Rückennummer zwischen 0 und 99.' };
+  else if (!ROLES.some(([r]) => r === v.role)) error = { field: 'rolle', text: 'Wähl eine Rolle.' };
+  else {
+    const result = await inviteMember({ first_name: v.first_name, last_name: v.last_name, jersey_number: v.number ? Number(v.number) : null, username: v.username, role: v.role as Role }, me);
+    if ('error' in result) {
+      const text = result.error!;
+      error = { field: /Vorname/.test(text) ? 'vorname' : /Rückennummer/.test(text) ? 'nummer' : /Anmeldename|Zeichen/.test(text) ? 'anmeldename' : 'rolle', text };
+    } else {
+      done = { first: v.first_name, url: (process.env.SITE_URL ?? Astro.url.origin) + result.link };
+      Astro.response.headers.set('Cache-Control', 'no-store');
+    }
+  }
+  if (error) Astro.response.status = 422;
+}
+const err = (field: Field) => (error?.field === field ? error.text : undefined);
+---
+
+<Base title="Einladen" area="intern" active="mitglieder">
+  <section class="in top stack-8" aria-labelledby="page-title">
+    <a class="link meta" href="/intern/mitglieder" style="align-self:flex-start">← Mitglieder</a>
+    <h1 class="h2" id="page-title">{done ? `Einladungslink für ${done.first}` : 'Einladen'}</h1>
+  </section>
+
+  {!done && (
+    <section class="in top end" aria-label="Angaben">
+      <form class="narrow stack-24" method="post" aria-labelledby="page-title">
+        <input type="hidden" name="action" value="invite" />
+        <div class:list={['field', { 'is-error': err('vorname') }]}>
+          <label class="meta" for="einladen-vorname">Vorname</label>
+          <input class="input copy" id="einladen-vorname" name="first_name" type="text" autocomplete="off" maxlength="40" required value={v.first_name} aria-invalid={err('vorname') ? 'true' : undefined} aria-describedby={err('vorname') ? 'einladen-vorname-e' : undefined} />
+          {err('vorname') && <p class="field-error copy" id="einladen-vorname-e" role="alert"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>{err('vorname')}</p>}
+        </div>
+        <div class="field"><label class="meta" for="einladen-nachname">Nachname</label><input class="input copy" id="einladen-nachname" name="last_name" type="text" autocomplete="off" maxlength="40" value={v.last_name} /></div>
+        <div class:list={['field', { 'is-error': err('nummer') }]}>
+          <label class="meta" for="einladen-nummer">Rückennummer</label>
+          <input class="input copy" id="einladen-nummer" name="jersey_number" type="text" inputmode="numeric" maxlength="2" value={v.number} aria-invalid={err('nummer') ? 'true' : undefined} aria-describedby={err('nummer') ? 'einladen-nummer-e' : undefined} />
+          {err('nummer') && <p class="field-error copy" id="einladen-nummer-e" role="alert"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>{err('nummer')}</p>}
+        </div>
+        <div class:list={['field', { 'is-error': err('anmeldename') }]}>
+          <label class="meta" for="einladen-anmeldename">Anmeldename</label>
+          <input class="input copy" id="einladen-anmeldename" name="username" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" value={v.username} aria-invalid={err('anmeldename') ? 'true' : undefined} aria-describedby={err('anmeldename') ? 'einladen-anmeldename-e' : undefined} />
+          {err('anmeldename') && <p class="field-error copy" id="einladen-anmeldename-e" role="alert"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>{err('anmeldename')}</p>}
+        </div>
+        {admin && (
+          <fieldset class:list={['choice', { 'is-error': err('rolle') }]} aria-describedby={err('rolle') ? 'einladen-rolle-e' : undefined}><legend class="meta">Rolle</legend>
+            {ROLES.map(([value, label]) => (
+              <label class="option"><input type="radio" name="role" value={value} checked={v.role === value} /><span class="option-mark"></span><span class="copy">{label}</span></label>
+            ))}
+          </fieldset>
+        )}
+        {err('rolle') && <p class="field-error copy" id="einladen-rolle-e" role="alert"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>{err('rolle')}</p>}
+        <button class="btn btn-primary h6 btn-block" type="submit">Link erstellen</button>
+      </form>
+    </section>
+  )}
+
+  {done && (
+    <section class="in top end" aria-label="Einladungslink">
+      <LinkField id="einladen-link" url={done.url} class="narrow" />
+    </section>
+  )}
+</Base>
