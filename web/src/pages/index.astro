@@ -1,94 +1,123 @@
 ---
 import Base from '../layouts/Base.astro';
-import GameList from '../components/GameList.astro';
-import Standings from '../components/Standings.astro';
-import { seasonGames, standings, newsList } from '../lib/data';
-import { longDay, time, newsDate, media } from '../lib/format';
+import NextGame from '../components/NextGame.astro';
+import PlayerCard from '../components/PlayerCard.astro';
+import LeagueTable from '../components/LeagueTable.astro';
+import { partners as getPartners, roster, seasonGames, standings, TEAM_ID } from '../lib/data';
+import { media, partnerMail, season } from '../lib/format';
 
-const [games, table, news] = await Promise.all([seasonGames(), standings(), newsList(3)]);
+const [games, table, players, partners] = await Promise.all([seasonGames(), standings(), roster(), getPartners()]);
 const next = games.find((g) => !g.played && !g.cancelled);
-const played = games.filter((g) => g.played);
-const recent = played.slice(-3).reverse();
-const wins = played.filter((g) => g.won).length;
-const season = games[0]?.season_name;
-const venue = next && [next.venue_name, next.venue_street, [next.venue_zip, next.venue_city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+const last = games.filter((g) => g.played).at(-1);
+// only the league our team plays in, in case the season has more than one
+const ourLiga = table.find((r) => r.team_permanent_id === TEAM_ID)?.liga_id;
+const league = table.filter((r) => r.liga_id === ourLiga);
+const ourName = last ? (last.home ? last.home_name : last.guest_name) : 'TG Bad Waldsee';
+const seasonName = season(games[0]?.season_name);
 ---
 
-<Base>
-  <section class="hero">
-    <img class="hero-logo" src="/logo.png" alt="Logo der TG Bad Waldsee Warriors" width="200" height="200" />
-    <div>
-      <h1>TG Bad Waldsee <span class="green">Warriors</span></h1>
-      <p class="muted">
-        Herren · {games[0]?.league_name ?? 'Basketball'}{season && ` · Saison ${season}`}
-        {played.length > 0 && <> · {wins} {wins === 1 ? 'Sieg' : 'Siege'}, {played.length - wins} {played.length - wins === 1 ? 'Niederlage' : 'Niederlagen'}</>}
-      </p>
+<Base active="start">
+  <section class="in top" aria-label="Team und nächstes Spiel">
+    <div class="cols hero" style="align-items:end">
+      <div class="hero-team">
+        <img class="hero-logo" src="/logo.png" alt="Logo TG Bad Waldsee Warriors" width="128" height="128" />
+        <div class="stack-8">
+          <p class="h3">TG Bad Waldsee</p>
+          <h1 class="h1 team">Warriors</h1>
+        </div>
+        <p class="h3 claim"><span>Ein Team.</span> <span>Ein Ziel.</span> <span>Ein Warrior.</span></p>
+      </div>
+      {next && <NextGame game={next} fit />}
     </div>
   </section>
 
   {
-    next && (
-      <section class="section card next">
-        <h2>Nächstes Spiel</h2>
-        <p class="matchup">
-          <span>{next.home ? 'TG Bad Waldsee' : next.opponent}</span>
-          <span class="vs">vs</span>
-          <span>{next.home ? next.opponent : 'TG Bad Waldsee'}</span>
-        </p>
-        <p class="when">
-          {longDay(next.kickoff_date)}
-          {next.kickoff_time && `, ${time(next.kickoff_time)} Uhr`} · {next.home ? 'Heimspiel' : 'Auswärtsspiel'}
-        </p>
-        {venue && (
-          <p class="muted">
-            {venue} · <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue)}`}>Karte</a>
-          </p>
-        )}
-      </section>
-    )
-  }
-
-  <div class="section grid grid-2">
-    <section class="card">
-      <h2>Letzte Ergebnisse</h2>
-      {recent.length ? <GameList games={recent} /> : <p class="muted">Noch keine Ergebnisse in dieser Saison.</p>}
-      <p><a href="/spielplan">Ganzer Spielplan →</a></p>
-    </section>
-    <section class="card">
-      <h2>Tabelle</h2>
-      {table.length ? <Standings rows={table} compact /> : <p class="muted">Noch keine Tabelle.</p>}
-      <p><a href="/tabelle">Zur Tabelle →</a></p>
-    </section>
-  </div>
-
-  {
-    news.length > 0 && (
-      <section class="section">
-        <h2>News</h2>
-        <div class="grid grid-3">
-          {news.map((n) => (
-            <a class="card news-card" href={`/news/${n.slug}`}>
-              {n.cover && <img src={media(n.cover, 640)} alt="" loading="lazy" />}
-              <span class="muted">{newsDate(n.date_published)}</span>
-              <strong>{n.title}</strong>
-            </a>
-          ))}
+    players.length > 0 && (
+      <section class="in section" aria-label="Kader">
+        <div class="head">
+          <h2 class="h2">Kader <span class="team">{seasonName}</span></h2>
+          <a class="link meta" href="/team">Ganzes Team →</a>
+        </div>
+        <div class="ticker ticker-bleed">
+          <div class="ticker-track">
+            <div class="ticker-set">
+              {players.map((p) => <PlayerCard player={p} eager />)}
+            </div>
+            <div class="ticker-set" aria-hidden="true">
+              {players.map((p) => <PlayerCard player={p} eager dup />)}
+            </div>
+          </div>
         </div>
       </section>
     )
   }
+
+  {
+    (last || league.length > 0) && (
+      <section class="in section" aria-label="Wie es steht">
+        <div class="head">
+          <h2 class="h2">Wie es steht</h2>
+          <a class="link meta" href="/spiele">Alle Spiele →</a>
+        </div>
+        <div class="cols split">
+          {last && (
+            <article class="card result">
+              <div class="row-8">
+                <span class:list={['tag', last.home ? 'tag-home' : 'tag-away', 'meta']}>{last.home ? 'Heim' : 'Auswärts'}</span>
+                <span class="copy muted">Letztes Spiel</span>
+                {last.provisional && <span class="tag tag-info meta">vorläufig</span>}
+              </div>
+              <div class="scoreboard" role="group" aria-label="Endstand">
+                <div class:list={['side', { muted: !last.won }]}><p class="number">{last.us}</p><p class="copy muted">{ourName}</p></div>
+                <p class="number muted" aria-hidden="true">:</p>
+                <div class:list={['side', { muted: last.won }]}><p class="number">{last.them}</p><p class="copy muted">{last.opponent}</p></div>
+              </div>
+              <a class="link meta" href={last.href}>Zum Spiel →</a>
+            </article>
+          )}
+          {league.length > 0 && (
+            <article class="card">
+              <div class="between"><p class="h3">{league[0].league_name}</p></div>
+              <LeagueTable rows={league} compact />
+            </article>
+          )}
+        </div>
+      </section>
+    )
+  }
+
+  <section class="in section end" aria-label="Partner">
+    <div class="head">
+      <h2 class="h2">Partner</h2>
+    </div>
+    {
+      partners.length > 0 && (
+        <div class="ticker ticker-bleed">
+          <div class="ticker-track">
+            {[false, true].map((dup) => (
+              <div class="ticker-set" aria-hidden={dup ? 'true' : undefined}>
+                {partners.map((p) => {
+                  const Tag = p.url ? 'a' : 'span';
+                  return (
+                    <Tag class="logo-slot meta" href={p.url ?? undefined} rel={p.url ? 'noopener' : undefined} tabindex={dup && p.url ? -1 : undefined}>
+                      {p.logo ? <img class="partner-logo" src={media(p.logo, 320)} alt={p.name} loading="eager" /> : p.name}
+                    </Tag>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      )
+    }
+    <div class="cta">
+      <a class="btn btn-primary h6" href={partnerMail}>Partner werden</a>
+    </div>
+  </section>
 </Base>
 
 <style>
-  .hero { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
-  .hero-logo { width: clamp(110px, 22vw, 200px); filter: drop-shadow(0 6px 24px rgba(244, 127, 13, 0.25)); }
-  .hero h1 { margin-bottom: 6px; }
-  .green { color: var(--green); }
-  .next { border-color: var(--orange); background: linear-gradient(135deg, rgba(244, 127, 13, 0.16), var(--surface) 60%); }
-  .matchup { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: clamp(1.3rem, 4vw, 1.9rem); font-weight: 850; margin: 0 0 6px; }
-  .vs { color: var(--orange); font-size: 0.9rem; text-transform: uppercase; }
-  .when { font-weight: 650; margin: 0 0 4px; }
-  .news-card { display: flex; flex-direction: column; gap: 6px; color: var(--text); text-decoration: none; }
-  .news-card:hover { border-color: var(--orange); color: var(--text); }
-  .news-card img { border-radius: 10px; aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
+  .partner-logo { max-width: 80%; max-height: 64px; object-fit: contain; display: block; }
+  /* no logos yet: the button follows the heading directly */
+  .head + .cta { margin-top: 0; }
 </style>

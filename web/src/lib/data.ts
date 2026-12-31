@@ -24,6 +24,10 @@ export function shapeGame(g: any) {
     ...g,
     home,
     played,
+    // result reported but not yet confirmed by the federation
+    provisional: played && !g.confirmed,
+    venue: g.venue_name?.trim() || null,
+    address: g.venue_street ? `${g.venue_street.trim()}, ${[g.venue_zip, g.venue_city].filter(Boolean).join(' ').trim()}` : null,
     us,
     them,
     won: played && us > them,
@@ -88,38 +92,69 @@ const SEASON_LINES = `select s.* from dbb_player_game_stats s
   join dbb_games g using (match_id) join dbb_leagues l using (liga_id)
   where s.team_permanent_id = $1 and l.season_id = ${CURRENT_SEASON}`;
 
+// Every published player gets a card with number and position. Name, photo, clip, statistics and the name-based
+// slug come only with consent; without it the player page lives at /team/nr-<number>.
+const PLAYER_GATE = `p.id, p.jersey_number, p.position, p.consent,
+  case when p.consent then p.slug end as slug,
+  case when p.consent then p.first_name end as first_name,
+  case when p.consent then p.last_name end as last_name,
+  case when p.consent then p.photo end as photo,
+  case when p.consent then p.clip end as clip`;
+
+export function playerHref(p: { consent: boolean; slug: string | null; jersey_number: number | null }) {
+  if (p.consent && p.slug) return `/team/${p.slug}`;
+  return p.jersey_number !== null ? `/team/nr-${p.jersey_number}` : undefined;
+}
+export const playerName = (p: { first_name: string | null; last_name: string | null }) =>
+  [p.first_name, p.last_name].filter(Boolean).join(' ');
+
 export async function roster() {
-  return q(
-    `select p.id, p.slug, p.first_name, p.last_name, p.jersey_number, p.position, p.photo, p.clip, ${STATS}
+  const rows = await q(
+    `select ${PLAYER_GATE}, ${STATS}
      from players p
-     left join (${SEASON_LINES}) s on s.person_id = p.dbb_person
-     where p.status = 'published' and p.consent
+     left join (${SEASON_LINES}) s on s.person_id = p.dbb_person and p.consent
+     where p.status = 'published'
      group by p.id
-     order by p.sort nulls last, p.last_name`,
+     order by p.sort nulls last, p.jersey_number nulls last, p.id`,
     [TEAM_ID],
   );
+  return rows.map((p) => ({ ...p, name: playerName(p), href: playerHref(p) }));
 }
 
-export async function player(slug: string) {
+// key: the slug of a player with consent, or "nr-<number>" for a published player without consent.
+export async function player(key: string) {
+  const nr = /^nr-(\d{1,3})$/.exec(key);
   const [p] = await q(
-    `select p.*, ${STATS}
+    `select ${PLAYER_GATE}, case when p.consent then p.bio end as bio,
+            case when p.consent then p.dbb_person end as dbb_person, ${STATS}
      from players p
-     left join (${SEASON_LINES}) s on s.person_id = p.dbb_person
-     where p.slug = $2 and p.status = 'published' and p.consent
+     left join (${SEASON_LINES}) s on s.person_id = p.dbb_person and p.consent
+     where p.status = 'published' and ${nr ? 'not p.consent and p.jersey_number = $2::int' : 'p.consent and p.slug = $2'}
      group by p.id`,
-    [TEAM_ID, slug],
+    [TEAM_ID, nr ? nr[1] : key],
   );
   if (!p) return undefined;
   const log = p.dbb_person
     ? await q(
         `select x.*, row_to_json(s) as line
          from (${GAME_SQL}) x join dbb_player_game_stats s on s.match_id = x.match_id
-         where s.person_id = $1 and s.team_permanent_id = $2
-         order by x.kickoff_date desc`,
+         where s.person_id = $1 and s.team_permanent_id = $2 and x.season_id = ${CURRENT_SEASON.replace('$1', '$2')}
+         order by x.kickoff_date`,
         [p.dbb_person, TEAM_ID],
       )
     : [];
-  return { ...p, log: log.map((row) => ({ ...shapeGame(row), line: row.line })) };
+  return { ...p, name: playerName(p), log: log.map((row) => ({ ...shapeGame(row), line: row.line })) };
+}
+
+// Partner logos for the start page. The collection is created by cms/bootstrap.mjs; until that has run (and the
+// sync has granted SELECT) the table is missing or unreadable, and the page shows no logos instead of failing.
+export async function partners() {
+  try {
+    return await q(`select name, url, logo from partners where status = 'published' order by sort nulls last, name`);
+  } catch (e: any) {
+    if (e?.code === '42P01' || e?.code === '42501') return [];
+    throw e;
+  }
 }
 
 export async function newsList(limit = 50) {
@@ -141,7 +176,7 @@ export async function page(slug: string) {
   return p;
 }
 
-// Files are served only when a published page, post or consented player references them.
+// Files are served only when a published page, post, partner or consented player references them.
 export async function isPublicFile(id: string) {
   const [r] = await q(
     `select exists (
@@ -152,5 +187,12 @@ export async function isPublicFile(id: string) {
      ) as ok`,
     [id],
   );
-  return r.ok as boolean;
+  if (r.ok) return true;
+  try {
+    const [p] = await q(`select exists (select 1 from partners where logo = $1::uuid and status = 'published') as ok`, [id]);
+    return p.ok as boolean;
+  } catch (e: any) {
+    if (e?.code === '42P01' || e?.code === '42501') return false;
+    throw e;
+  }
 }

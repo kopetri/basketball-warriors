@@ -13,7 +13,7 @@ const USER_AGENT = process.env.USER_AGENT ?? 'tg-bad-waldsee-warriors-website (+
 // The website role may read exactly these tables, never directus_users and friends.
 const WEB_TABLES = [
   'dbb_leagues', 'dbb_teams', 'dbb_games', 'dbb_standings', 'dbb_persons', 'dbb_player_game_stats',
-  'players', 'news', 'pages', 'directus_files',
+  'players', 'news', 'pages', 'partners', 'directus_files',
 ];
 
 if (!Number.isInteger(TEAM_ID) || TEAM_ID <= 0) throw new Error('TEAM_ID missing');

@@ -1,0 +1,386 @@
+/* Warriors · Bausteine (components/bundle.css). Der Canvas lädt eine Kopie als ds/warriors/components/bundle.css,
+   nach jeder Änderung hier neu kopieren. Spiegelt das Design System „TG Bad Waldsee Warriors" (tokens.json):
+   Farben, Abstände, Linien und Größen als Variablen, Textstile als Klassen mit gleichen Namen.
+   Eine Schriftfamilie: Archivo. */
+:root{
+--ground:#0b0b0a;--surface:#161614;--surface-raised:#22211e;--line:#34322d;
+--ink:#f4f2ec;--ink-muted:#a8a49b;
+--orange:#f47f0d;--orange-hover:#ff9a3c;
+--green:#72ad1c;--green-tint:#1d2b0c;
+--home:var(--green);--away:#ffffff;
+--state-info:#7cc4ff;--state-info-tint:#0f2233;
+--state-error:#ff6680;--state-error-tint:#2f0e16;
+--scrim:#0b0b0acc;
+--focus:var(--orange-hover);
+--space-8:8px;--space-16:16px;--space-24:24px;--space-40:40px;--space-64:64px;--space-104:104px;
+--stroke-thin:1px;--stroke-bold:3px;--stroke-icon:2px;
+--touch-min:48px;--logo-min:64px;--logo-hero:128px;--card-min:240px;--card-col:160px;
+--avatar:48px;--panel-max:480px;
+--font-display:"Archivo","Arial Black",sans-serif;
+--font-text:"Archivo",system-ui,sans-serif;
+}
+body{margin:0;background:var(--ground)}
+.page{container-type:inline-size;background:var(--ground);color:var(--ink);font-family:var(--font-text)}
+.page p,.page h1,.page h2,.page h3,.page h4,.page h5,.page h6,.page dl,.page dd,.page ul,.page ol{margin:0}
+.page ul,.page ol{padding:0;list-style:none}
+.page button{font-family:inherit}
+.page a{color:var(--orange)}
+.page a:hover{color:var(--orange-hover)}
+.page a:focus-visible,.page button:focus-visible{outline:var(--stroke-bold) solid var(--focus);outline-offset:var(--stroke-bold)}
+/* nur für Bildschirmleser */
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Textstile: h1 bis h6 und Zahl in der breiten Schrift, Copy, Small und Meta in normaler Breite */
+.h1,.h2,.h3,.h4,.h5,.h6,.number{font-family:var(--font-display);font-stretch:125%;font-weight:900;text-transform:uppercase;letter-spacing:0;font-variant-numeric:tabular-nums}
+.h1{font-size:104px;line-height:.9;letter-spacing:-.01em;text-wrap:balance}
+.h2{font-size:32px;line-height:1}
+.h3{font-size:24px;line-height:1.1}
+.h4{font-size:20px;line-height:1.1}
+.h5{font-size:16px;line-height:1}
+.h6{font-size:14px;line-height:1}
+.number{font-size:72px;line-height:.85}
+.copy{font-size:16px;line-height:1.5;font-weight:400;font-variant-numeric:tabular-nums}
+.small{font-size:14px;line-height:1.4;font-weight:400}
+.meta{font-family:var(--font-text);font-size:13px;line-height:1.3;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.muted{color:var(--ink-muted)}
+.team{color:var(--green)}
+
+/* Raster */
+.in{max-width:1440px;margin:0 auto;padding-left:var(--space-64);padding-right:var(--space-64);box-sizing:border-box}
+.top{padding-top:var(--space-64)}
+.section{padding-top:var(--space-104)}
+.end{padding-bottom:var(--space-104)}
+.cols{display:grid;gap:var(--space-24)}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.split{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-16);flex-wrap:wrap;margin-bottom:var(--space-24)}
+.between{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-16);flex-wrap:wrap}
+.stack{display:flex;flex-direction:column;gap:var(--space-16)}
+.stack-8{display:flex;flex-direction:column;gap:var(--space-8)}
+.row-8{display:flex;align-items:center;gap:var(--space-8);flex-wrap:wrap}
+.row-16{display:flex;align-items:center;gap:var(--space-16);flex-wrap:wrap}
+.cta{display:flex;align-items:center;gap:var(--space-24);flex-wrap:wrap;margin-top:var(--space-24)}
+.push{margin-top:auto}
+
+/* Bausteine */
+.card{background:var(--surface);padding:var(--space-24);display:flex;flex-direction:column;gap:var(--space-16)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-8);min-height:var(--touch-min);padding:0 var(--space-24);box-sizing:border-box;text-decoration:none;border:0;background:transparent;cursor:pointer}
+.page .btn-primary{background:var(--orange);color:var(--ground)}
+.page .btn-primary:hover{background:var(--orange-hover);color:var(--ground)}
+/* Textlink: Symbol hinter dem Wort mit 8 Abstand (Pfeil nach außen für externe Ziele) */
+.page .link{display:inline-flex;align-items:center;gap:var(--space-8);min-height:var(--touch-min);text-decoration:none;color:var(--orange)}
+.page button.link{padding:0;background:transparent;border:0;cursor:pointer}
+/* Kennzeichen: Text 1 px tiefer (2 px oben im 24-px-Kasten), versale Schrift steht sonst optisch zu hoch */
+.tag{display:inline-flex;align-items:center;gap:var(--space-8);height:var(--space-24);padding:2px var(--space-8) 0;box-sizing:border-box;white-space:nowrap}
+.tag-home{background:var(--home);color:var(--ground)}
+.tag-away{background:var(--away);color:var(--ground)}
+.tag-on-home{background:var(--ground);color:var(--home)}
+.tag-on-away{background:var(--ground);color:var(--away)}
+.tag-info{background:var(--state-info-tint);color:var(--state-info)}
+.tag-next{background:var(--ink);color:var(--ground)}
+.rule-t{border-top:var(--stroke-thin) solid var(--line)}
+.rule-b{border-bottom:var(--stroke-thin) solid var(--line)}
+.minitable{width:100%;border-collapse:collapse}
+.minitable th,.minitable td{padding:var(--space-8);border-bottom:var(--stroke-thin) solid var(--line);text-align:right}
+.minitable th:first-child,.minitable td:first-child{text-align:left}
+.minitable .us td{background:var(--green-tint)}
+.minitable .l{text-align:left}
+
+/* Kopf */
+.hdr{display:flex;align-items:center;gap:var(--space-40);padding-top:var(--space-8);padding-bottom:var(--space-8)}
+.page .brand{display:flex;align-items:center;gap:var(--space-16);text-decoration:none;color:var(--ink)}
+.brand img{width:var(--logo-min);height:var(--logo-min);display:block}
+.links{display:flex;gap:var(--space-40);margin-left:auto}
+.page .nav-a{display:inline-flex;align-items:center;min-height:var(--touch-min);color:var(--ink);text-decoration:none;border-bottom:var(--stroke-bold) solid transparent;box-sizing:border-box}
+.page .nav-a:hover{color:var(--orange)}
+.page .nav-a.on{border-bottom-color:var(--orange)}
+.burger{display:none;width:var(--touch-min);height:var(--touch-min);padding:0;margin-left:auto;background:transparent;border:var(--stroke-bold) solid var(--ink);color:var(--ink);place-items:center;cursor:pointer}
+/* Login-Icon: abgemeldet Rahmen in ink, angemeldet volle Fläche in ink mit gefülltem Symbol. Desktop rechts neben der Navigation, Handy links neben dem Menü-Knopf */
+.page a.login{display:grid;place-items:center;flex:none;width:var(--touch-min);height:var(--touch-min);box-sizing:border-box;border:var(--stroke-bold) solid var(--ink);color:var(--ink);text-decoration:none}
+.page a.login:hover{border-color:var(--orange);color:var(--orange)}
+.page a.login.is-in{background:var(--ink);color:var(--ground)}
+.page a.login.is-in:hover{background:var(--orange-hover);border-color:var(--orange-hover);color:var(--ground)}
+.login.is-in .icon{fill:currentColor}
+/* Intern führt das Icon zum Profil; dort ist es aktiv: Fläche orange wie der Unterstrich am aktiven Menüpunkt */
+.page a.login.is-in.on{background:var(--orange);border-color:var(--orange)}
+/* Konto-Gruppe im Menü (Profil, Abmelden): nur intern und nur auf dem Handy bei offenem Menü, 24 Abstand und Linie davor */
+.nav-account{display:none}
+
+/* Fuß: ein Raster mit vier Spalten (unter 880 px zwei, unter 360 px eine). Markenblock über zwei Spalten, zwei Linkgruppen
+   mit gleichem Kopf, darunter Rechtliches als eigene Zeile über einer Linie, im selben Raster. Links mindestens 48 × 48 */
+.ftr{padding-top:var(--space-64);padding-bottom:var(--space-64)}
+.foot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:var(--space-40) var(--space-24)}
+.foot-brand{grid-column:span 2;display:flex;align-items:center;gap:var(--space-16)}
+.foot-logo{flex:none;width:var(--logo-min);height:var(--logo-min);display:block}
+/* Claim immer in zwei Zeilen: „Ein Team. Ein Ziel.“ und „Ein Warrior.“ */
+.foot-claim span{display:block}
+.foot-group{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.foot-legal{grid-column:1 / -1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:var(--space-24);padding-top:var(--space-24);border-top:var(--stroke-thin) solid var(--line)}
+.foot-legal .fl{justify-self:start}
+.foot-legal .fl:first-child{grid-column:span 2}
+.page .fl{display:flex;align-items:center;min-height:var(--touch-min);min-width:var(--touch-min);color:var(--ink);text-decoration:none;white-space:nowrap}
+.page .fl:hover{color:var(--orange)}
+
+/* Startseite */
+.hero{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:stretch}
+.hero-team{display:flex;flex-direction:column;justify-content:flex-end;gap:var(--space-40)}
+.hero-logo{width:var(--logo-hero);height:var(--logo-hero);display:block}
+.next{container-type:normal;position:relative;color:var(--ground);padding:var(--space-40);display:flex;flex-direction:column;justify-content:center;gap:var(--space-40);box-sizing:border-box;height:100%}
+/* fit: Kachel nur so hoch wie ihr Inhalt (Start), sonst füllt sie die Rasterzeile */
+.next.fit{height:auto}
+/* Spielkachel: Kennzeile, 40 Abstand, Gegner, 8 Abstand, Termin; Halle und Adresse ohne Abstand */
+.tile-group{display:flex;flex-direction:column;gap:var(--space-8)}
+.tile-main{display:flex;flex-direction:column;gap:var(--space-40)}
+.opp-line{display:flex;align-items:flex-end;gap:var(--space-8)}
+.tile-place{display:flex;flex-direction:column}
+/* „vs.“ und „bei“ in gedämpfter Trikotfarbe */
+.next .pre{color:var(--tile-muted)}
+/* Kopf der Spielseite: Halle, Adresse und Pfeil als ein Link zur Karte (neuer Tab), ohne Unterstreichung */
+.page .next a.place-link{display:inline-flex;align-items:center;gap:var(--space-8);align-self:flex-start;color:var(--ground);text-decoration:none}
+.place-text{display:flex;flex-direction:column}
+/* Symbole: Linie 2 px (stroke-icon), Enden eckig, 24 × 24; icon-sm 16 × 16 in Knöpfen, Kennzeichen und Zahlenzeilen */
+.icon,.icon-ne{width:var(--space-24);height:var(--space-24);flex:none;fill:none;stroke:currentColor;stroke-width:var(--stroke-icon);stroke-linecap:square}
+.icon-sm{width:var(--space-16);height:var(--space-16)}
+/* Anreißer: die ganze Kachel führt zur Spielseite (leerer Link als Fläche über der Kachel, Name per aria-label) */
+.page .next a.tile-link{position:absolute;inset:0}
+.page .next a.tile-link:focus-visible{outline:var(--stroke-bold) solid var(--ground);outline-offset:calc(-2 * var(--stroke-bold))}
+.next-home{background:var(--home);--tile-muted:color-mix(in srgb,var(--ground) 60%,var(--home))}
+.next-away{background:var(--away);--tile-muted:color-mix(in srgb,var(--ground) 60%,var(--away))}
+.next a:focus-visible{outline-color:var(--ground)}
+/* Bildflächen: Foto randlos und ohne Filter (img.photo mit object-fit:cover). Im Canvas statt Foto ein Bild-Platzhalter:
+   Bildsymbol in ink-muted auf surface-raised. Ohne Foto (photo-none): Personen-Silhouette in line, unten bündig */
+.photo,.photo-none{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;overflow:hidden;background:var(--surface-raised);color:var(--ink-muted);object-fit:cover}
+.photo .icon{width:min(40%,var(--space-64));height:auto}
+.photo .icon *{vector-effect:non-scaling-stroke}
+.photo-none{align-items:flex-end;color:var(--line)}
+.silhouette{display:block;width:64%;height:auto;fill:currentColor}
+/* Spielerkarte (Baustein PlayerCard): feste Plätze in jeder Variante. Bildfläche 4:5 randlos oben, 24 darunter Nummer
+   und Name (h4) auf einem Platz von genau zwei Zeilen, 8 darunter die Position (meta). Längere Namen enden nach zwei
+   Zeilen mit Auslassung, ohne Silbentrennung; ohne Name steht die Nummer allein. So steht die Position in jeder Karte
+   auf derselben Höhe. Die Wurzel trägt .page (eigener Rahmen im Canvas) und container-type:normal: Die Karte nimmt
+   die Größen der Seite */
+/* --pcard-pad: Innenabstand und Abstand unter der Bildfläche, 24 */
+.pcard{--pcard-pad:var(--space-24);container-type:normal;box-sizing:border-box;height:100%;padding:var(--pcard-pad);gap:var(--pcard-pad)}
+a.pcard{color:var(--ink);text-decoration:none}
+a.pcard:hover{background:var(--surface-raised);color:var(--ink)}
+a.pcard:focus-visible{outline:var(--stroke-bold) solid var(--focus);outline-offset:var(--stroke-bold)}
+.roster{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr}
+.pcard-photo{flex:none;aspect-ratio:4/5;width:calc(100% + 2 * var(--pcard-pad));margin:calc(-1 * var(--pcard-pad)) calc(-1 * var(--pcard-pad)) 0}
+.pcard-info{display:flex;flex-direction:column;gap:var(--space-8)}
+.pcard-title{display:flex;align-items:baseline;gap:var(--space-8);min-height:2lh}
+.pcard-name{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:break-word;hyphens:manual}
+/* Dein Platz (Team, PlayerCard variant="platz"): gleicher Aufbau, Rahmen in orange. In der Bildfläche das Plus, am Platz
+   des Namens „Dein Platz“ (h4), am Platz der Position „Mitmachen →“ (meta). Die Bildfläche ragt wie bei den Karten bis
+   an den Rand, so steht alles im Takt der Reihe */
+a.pcard-join{background:transparent;border:var(--stroke-bold) solid var(--orange);padding:calc(var(--pcard-pad) - var(--stroke-bold));color:var(--orange)}
+a.pcard-join:hover{background:transparent;border-color:var(--orange-hover);color:var(--orange-hover)}
+.pcard-join .pcard-photo{background:transparent;color:inherit}
+/* Kopf der Spielerseite mit Foto: Foto so breit wie eine Spielerkarte im Kader, Text daneben unten bündig.
+   compact (Profil): Foto 104 breit neben Name und Nummer, auf allen Breiten */
+.player-head{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-24);align-items:end}
+.player-photo{aspect-ratio:4/5}
+.player-text{grid-column:span 3}
+.player-head.compact{grid-template-columns:var(--space-104) minmax(0,1fr);gap:var(--space-16)}
+.player-head.compact .player-text{grid-column:auto}
+/* Laufband: Inhalt doppelt, zweite Hälfte aria-hidden, läuft um eine Hälfte und setzt ohne Sprung neu an */
+.ticker{position:relative;overflow:hidden}
+.ticker-bleed{margin-left:calc(50% - 50cqw);margin-right:calc(50% - 50cqw)}
+.ticker-track{display:flex;width:max-content;animation:ticker 60s linear infinite}
+.ticker-set{display:flex;justify-content:space-around;gap:var(--space-24);padding-right:var(--space-24);min-width:100cqw;box-sizing:border-box}
+.ticker .logo-slot{flex:none;width:var(--card-col)}
+.ticker .pcard{flex:none;width:var(--card-min)}
+.ticker:hover .ticker-track,.ticker:focus-within .ticker-track{animation-play-state:paused}
+@keyframes ticker{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.ticker{overflow-x:auto}.ticker-track{animation:none}.ticker-set[aria-hidden="true"]{display:none}}
+.band{background:var(--surface-raised);margin-top:var(--space-40);padding-top:var(--space-24);padding-bottom:var(--space-24)}
+.band-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);grid-template-areas:"n1 s1 c s2 n2";align-items:center;gap:var(--space-24)}
+.band .n1{grid-area:n1;text-align:right}.band .s1{grid-area:s1}.band .c{grid-area:c}.band .s2{grid-area:s2}.band .n2{grid-area:n2}
+/* Ergebniskarte auf Start: nur so hoch wie ihr Inhalt. Anzeigetafel: Zahl über Name, eigenes Team links,
+   Gegner rechts bündig; Sieger hell, Verlierer gedämpft */
+.result{gap:var(--space-40);align-self:start}
+.scoreboard{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;column-gap:var(--space-16);text-align:center;margin-top:auto;margin-bottom:auto}
+.scoreboard .side{display:flex;flex-direction:column;gap:var(--space-8)}
+.scoreboard .side:first-child{align-items:flex-start}
+.scoreboard .side:last-child{align-items:flex-end}
+.scoreboard .copy{hyphens:none}
+.page .logo-slot{height:var(--space-104);background:var(--surface);display:grid;place-items:center;color:var(--ink-muted);text-decoration:none}
+.datebox{display:inline-flex;flex-direction:column;gap:var(--space-8);padding:var(--space-16) var(--space-24);background:var(--surface-raised);align-self:flex-start}
+
+/* Spielplan */
+.page a.game{display:grid;grid-template-columns:var(--space-40) var(--space-104) var(--space-104) minmax(0,1fr) auto;align-items:center;gap:var(--space-16);padding:var(--space-16) var(--space-8);border-bottom:var(--stroke-thin) solid var(--line);color:var(--ink);text-decoration:none;min-height:var(--touch-min)}
+.page a.game:hover{background:var(--surface);color:var(--ink)}
+.page a.game.is-next{background:var(--surface-raised)}
+.game .tag{justify-self:start}
+.game .res{display:flex;align-items:center;gap:var(--space-8);justify-content:flex-end;flex-wrap:wrap}
+.page [role="tablist"]{display:flex}
+.page .tab{background:transparent;border:0;border-bottom:var(--stroke-bold) solid transparent;color:var(--ink-muted);cursor:pointer;min-height:var(--touch-min);padding:0;margin-right:var(--space-40)}
+.page .tab.on{color:var(--ink);border-bottom-color:var(--orange)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-24);padding-top:var(--space-24);padding-bottom:var(--space-24);border-top:var(--stroke-thin) solid var(--line);border-bottom:var(--stroke-thin) solid var(--line)}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-40);padding-top:var(--space-64);padding-bottom:var(--space-64);border-top:var(--stroke-thin) solid var(--line)}
+/* relative: hält versteckte Texte (.sr) in der Box, sonst verbreitern sie die Seite */
+.scroll-x{overflow-x:auto;position:relative}
+
+
+/* Interner Bereich: Knöpfe, Formulare, Zustände, Zeilen, Schublade */
+.page .btn-secondary{background:transparent;border:var(--stroke-bold) solid var(--orange);color:var(--orange)}
+.page .btn-secondary:hover{border-color:var(--orange-hover);color:var(--orange-hover)}
+/* Zerstörend (Training absagen, Entfernen): ohne Rot, state-error steht nur für Fehlermeldungen. Auslöser mit Rahmen in ink,
+   Bestätigung in der Sicherheitsabfrage als Fläche in ink. Hover in orange-hover wie jede Aktion */
+.page .btn-danger{background:transparent;border:var(--stroke-bold) solid var(--ink);color:var(--ink)}
+.page .btn-danger:hover{border-color:var(--orange-hover);color:var(--orange-hover)}
+.page .btn-danger-solid{background:var(--ink);color:var(--ground)}
+.page .btn-danger-solid:hover{background:var(--orange-hover);color:var(--ground)}
+.btn-block{width:100%}
+.btn-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-8)}
+.btn-pair .btn{padding:0 var(--space-16)}
+.page .icon-btn{display:grid;place-items:center;flex:none;width:var(--touch-min);height:var(--touch-min);padding:0;background:transparent;border:0;color:var(--ink);cursor:pointer}
+.page .icon-btn:hover{color:var(--orange)}
+.narrow{max-width:var(--panel-max)}
+.stack-24{display:flex;flex-direction:column;gap:var(--space-24)}
+/* Formulare */
+.field{display:flex;flex-direction:column;gap:var(--space-8)}
+.page .input{display:block;width:100%;min-height:var(--touch-min);margin:0;padding:0 var(--space-16);box-sizing:border-box;background:var(--ground);color:var(--ink);border:var(--stroke-thin) solid var(--ink-muted);border-radius:0;font-family:var(--font-text)}
+.page .input:focus-visible{outline:var(--stroke-bold) solid var(--focus);outline-offset:0}
+.field.is-error .input{border-color:var(--state-error)}
+.field-error{display:flex;align-items:center;gap:var(--space-8);color:var(--state-error)}
+/* Auswahl: Optionen als Zeilen mit Linie, kein Kasten. Markierung links, gewählt in orange */
+.choice{display:flex;flex-direction:column;min-width:0;margin:0;padding:0;border:0;border-bottom:var(--stroke-thin) solid var(--line)}
+.choice legend{padding:0;margin-bottom:var(--space-8)}
+.option{position:relative;display:flex;align-items:center;gap:var(--space-16);min-height:var(--space-64);box-sizing:border-box;border-top:var(--stroke-thin) solid var(--line);color:var(--ink);cursor:pointer}
+.option input,.switch-row input{position:absolute;width:1px;height:1px;margin:0;opacity:0}
+.option-mark{display:grid;place-items:center;flex:none;width:var(--space-24);height:var(--space-24);box-sizing:border-box;border:var(--stroke-icon) solid var(--ink-muted)}
+.option-mark::after{content:"";width:calc(var(--space-24) / 2);height:calc(var(--space-24) / 2)}
+.option:hover .option-mark{border-color:var(--ink)}
+.option:has(input:checked) .option-mark{border-color:var(--orange)}
+.option:has(input:checked) .option-mark::after{background:var(--orange)}
+/* Fehler: keine Wahl getroffen, Markierungen in state-error, Satz darunter als field-error */
+.choice.is-error .option-mark{border-color:var(--state-error)}
+.option:has(input:focus-visible),.switch-row:has(input:focus-visible) .switch{outline:var(--stroke-bold) solid var(--focus);outline-offset:var(--stroke-bold)}
+.switch-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--space-16);min-height:var(--touch-min);padding-top:var(--space-16);padding-bottom:var(--space-16);border-bottom:var(--stroke-thin) solid var(--line);cursor:pointer}
+.switch{position:relative;flex:none;width:var(--touch-min);height:var(--space-24);box-sizing:border-box;border:var(--stroke-icon) solid var(--ink-muted)}
+.switch::after{content:"";position:absolute;top:var(--stroke-icon);left:var(--stroke-icon);width:var(--space-16);height:var(--space-16);background:var(--ink-muted)}
+.switch-row input:checked ~ .switch{background:var(--orange);border-color:var(--orange)}
+.switch-row input:checked ~ .switch::after{left:auto;right:var(--stroke-icon);background:var(--ground)}
+.stepper{display:inline-flex;align-items:center}
+.page .step{display:grid;place-items:center;width:var(--touch-min);height:var(--touch-min);padding:0;background:transparent;border:var(--stroke-bold) solid var(--ink);color:var(--ink);cursor:pointer}
+.page .step:hover{border-color:var(--orange);color:var(--orange)}
+.page .step:disabled{border-color:var(--surface-raised);color:var(--ink-muted);cursor:default}
+.step-value{min-width:var(--space-64);text-align:center}
+.linkfield{display:flex;flex-direction:column;gap:var(--space-16)}
+/* Hinweisbox: nur für einen Satz, der eine Entscheidung trägt (intern: Datenschutz beim Absagegrund) */
+.notice{display:flex;align-items:flex-start;gap:var(--space-16);padding:var(--space-16);background:var(--surface-raised);color:var(--ink)}
+/* Avatar: Foto oder Silhouette, quadratisch, ohne Text */
+.avatar{display:grid;place-items:center;flex:none;width:var(--avatar);height:var(--avatar);overflow:hidden;background:var(--surface-raised);color:var(--ink-muted)}
+.avatar .photo,.avatar .photo-none{height:100%}
+.avatar-empty{background:transparent;border:var(--stroke-thin) solid var(--ink-muted);box-sizing:border-box}
+/* Abschnittskopf über jeder Liste: Titel in meta links, optional die Zahl in meta muted rechts, Linie darunter */
+.list-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-16);flex-wrap:wrap;padding-bottom:var(--space-16);border-bottom:var(--stroke-thin) solid var(--line)}
+/* Zustand (Klarheit intern): Symbol plus Wort in copy, ink oder mit .muted in ink-muted. Kein Kasten, keine Zustandsfarbe */
+.status{display:inline-flex;align-items:center;gap:var(--space-8)}
+/* Zeile (Klarheit intern): ein Muster für Termine, Personen, Dienste und Fahrgemeinschaften.
+   [Avatar] [item-body: meta, Titel h4, copy muted] [item-end: Zustand, Textlink]; item-answer ist die Antwort-Zeile
+   (Paar „Bin dabei“ und „Kann nicht“, Einzelknopf oder Zustand plus Textlink): unter 880 px volle Breite unter dem
+   Eintrag, darüber rechts. Ein Textlink allein steht rechts */
+.item{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-16);padding-top:var(--space-16);padding-bottom:var(--space-16);border-bottom:var(--stroke-thin) solid var(--line)}
+.item-body{display:flex;flex-direction:column;gap:var(--space-8);flex:1 1 var(--space-104);min-width:0}
+.item-end{position:relative;z-index:1;display:flex;align-items:center;gap:var(--space-16);margin-left:auto}
+.item-answer{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:var(--space-16);flex:0 1 var(--panel-max);min-height:var(--touch-min)}
+.item-answer .btn-pair,.item-answer > .btn{flex:1 1 auto}
+.item-answer > .link:only-child{margin-left:auto}
+/* Titel ohne Silbentrennung; ein Wort, das nicht passt, bricht um (Dienste tragen weiche Trennstellen) */
+.item-title{overflow-wrap:break-word;hyphens:manual}
+/* ganze Zeile als Link oder Knopf: Titel als a.item-link oder button.item-link, Fläche per ::after über der Zeile;
+   Knöpfe und Links in item-end und item-answer liegen darüber */
+.page a.item-link{color:var(--ink);text-decoration:none}
+.page button.item-link{display:block;padding:0;margin:0;background:transparent;border:0;color:var(--ink);text-align:left;cursor:pointer}
+.page .item-link::after{content:"";position:absolute;inset:0}
+.item:has(.item-link:hover){background:var(--surface)}
+.item.is-off .item-title{color:var(--ink-muted)}
+/* Zahlen für Trainer: Wort plus Symbol je Gruppe */
+.tally{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-8) var(--space-16)}
+.tally-item{display:inline-flex;align-items:center;gap:var(--space-8)}
+/* Schublade: Handy unten mit Abdunklung, Desktop als Dialog in der Mitte. Im Canvas trägt die Seite dann .screen */
+.screen{height:100vh;overflow:hidden}
+.sheet-layer{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:var(--space-24);background:var(--scrim)}
+.sheet{display:flex;flex-direction:column;gap:var(--space-24);width:100%;max-width:var(--panel-max);max-height:100%;overflow-y:auto;box-sizing:border-box;padding:var(--space-24);background:var(--surface)}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-16)}
+
+/* Kader unter 960 px dreispaltig: Nummer und Name brauchen in der Karte gut 140 px */
+@container (max-width:960px){
+.roster{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Unter 880 px: Kopf mit 24 Abstand und ohne Logo-Emblem, der Name trägt (h5, zwei Zeilen, 48 hoch), Kopf weiter 81 hoch;
+   zwischen 761 und 880 px bleibt die Navigation wie auf dem Desktop. Fuß zweispaltig. Antwort-Zeile volle Breite unter dem Eintrag */
+@container (max-width:880px){
+.hdr,.links{gap:var(--space-24)}
+.hdr{padding-top:var(--space-16);padding-bottom:var(--space-16)}
+.brand img{display:none}
+.page .brand{min-height:var(--touch-min)}
+.foot-grid,.foot-legal{grid-template-columns:repeat(2,minmax(0,1fr))}
+.item-answer{flex-basis:100%}
+}
+@container (max-width:760px){
+/* Kopf auf dem Handy: Logo-Emblem aus (siehe oben), Punkte hinter dem Menü-Knopf.
+   Name, Login-Icon und Menü-Knopf mit 16 Abstand. Intern entfällt das Personen-Icon: Profil und Abmelden stehen im Menü
+   (nav-account). Menüpunkte so breit wie ihr Wort, der Unterstrich steht nur unter dem aktiven Wort */
+.hdr{flex-wrap:wrap;gap:0 var(--space-16)}
+.burger{display:grid}
+.links{order:3;width:100%;margin-left:0;display:none;grid-template-columns:minmax(0,1fr);justify-items:start;gap:0;border-top:var(--stroke-thin) solid var(--line);margin-top:var(--space-16)}
+.is-open .links{display:grid}
+.nav-account{order:4;width:100%;grid-template-columns:minmax(0,1fr);justify-items:start;border-top:var(--stroke-thin) solid var(--line);margin-top:var(--space-24)}
+.is-open .nav-account{display:grid}
+.page .nav-a{justify-content:flex-start}
+.page .brand{flex:1 1 0;min-width:0}
+.hdr .login{order:1}
+.hdr .burger{order:2;margin-left:0}
+.page.hdr-intern a.login{display:none}
+.in{padding-left:var(--space-16);padding-right:var(--space-16)}
+.top{padding-top:var(--space-40)}
+.section{padding-top:var(--space-64)}
+.end{padding-bottom:var(--space-64)}
+.h1{font-size:48px}.h2{font-size:24px}.h3{font-size:20px}.h4{font-size:18px}.number{font-size:40px}
+.c2,.c3,.hero,.split{grid-template-columns:minmax(0,1fr)}
+/* Kader zwischen 561 und 760 px (Tablet hochkant) zweispaltig, sonst wäre jede Karte fast seitenbreit; einspaltig erst
+   unter 561 px (siehe dort). Der Kopf der Spielerseite geht mit: Foto so breit wie eine Karte, Text daneben */
+.roster,.player-head{grid-template-columns:repeat(2,minmax(0,1fr))}
+.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.next .opp{font-size:24px}
+/* Spielkachel groß: Gegner auf dem Handy in 24, damit lange Vereinsnamen ohne Trennung in eine Zeile passen */
+.next .opp-xl{font-size:24px}
+.claim span{display:block}
+.next{padding:var(--space-24)}
+.page a.game{grid-template-columns:auto auto minmax(0,1fr) auto;row-gap:var(--space-8)}
+.game .opp{grid-column:1 / 4;grid-row:2}
+.game .res{grid-column:4;grid-row:1 / 3;flex-direction:column;align-items:flex-end}
+.facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sec{grid-template-columns:minmax(0,1fr);gap:var(--space-24);padding-top:var(--space-40);padding-bottom:var(--space-40)}
+.hide-s{display:none}
+.band-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n1 s1" "n2 s2";row-gap:var(--space-8)}
+.band .n1{text-align:left}
+.band .c{display:none}
+.scoreboard{column-gap:var(--space-8)}
+.scoreboard .copy{hyphens:manual}
+.ftr{padding-top:var(--space-40);padding-bottom:var(--space-40)}
+.player-text{grid-column:auto}
+.sheet-layer{align-items:flex-end;padding:0}
+.sheet{max-width:none}
+/* Mitglieder-Tabelle (Admin): unter 760 px je Person ein Block, Spaltenköpfe nur für Bildschirmleser */
+.members,.members tbody,.members tr,.members td{display:block}
+.members th{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.members tbody tr{display:flex;flex-direction:column;gap:var(--space-8);padding-top:var(--space-16);padding-bottom:var(--space-16);border-bottom:var(--stroke-thin) solid var(--line)}
+.minitable.members td{padding:0;border-bottom:0;text-align:left}
+.members td:empty{display:none}
+.members tbody{border-top:var(--stroke-thin) solid var(--line)}
+}
+/* Kader auf dem Handy (bis 560 px) einspaltig (Entscheid aus Freds vierter Kommentar-Runde, inhaltskonzept.md),
+   Kopf der Spielerseite ebenso: Foto über die volle Breite, Text darunter */
+@container (max-width:560px){
+.roster,.player-head{grid-template-columns:minmax(0,1fr)}
+}
+/* Sehr schmale Handys (unter 360 px): Fuß einspaltig, damit „Kalender abonnieren“ nicht in den Rand läuft */
+@container (max-width:359px){
+.foot-grid{grid-template-columns:minmax(0,1fr)}
+.foot-brand{grid-column:auto}
+}

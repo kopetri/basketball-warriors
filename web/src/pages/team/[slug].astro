@@ -1,73 +1,92 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { player as getPlayer } from '../../lib/data';
-import { avg, day, media, pct, publicHtml, video } from '../../lib/format';
+import { avg, day, media, pct, publicHtml, season, video } from '../../lib/format';
 
 const p = await getPlayer(Astro.params.slug ?? '');
 if (!p) return Astro.rewrite('/404');
-const stats = [
-  ['Spiele', p.games],
-  ['Punkte', p.points],
-  ['Pkt/Spiel', avg(p.points, p.games)],
-  ['Dreier', p.fg3_made],
-  ['Freiwurf %', pct(p.ft_made, p.ft_attempted)],
-  ['Fouls/Spiel', avg(p.fouls, p.games)],
+const title = [p.jersey_number !== null ? `#${p.jersey_number}` : null, p.name].filter(Boolean).join(' ') || 'Spieler';
+const facts = [
+  [p.games, 'Spiele'],
+  [avg(p.points, p.games), 'Punkte pro Spiel'],
+  [pct(p.ft_made, p.ft_attempted), 'Freiwürfe'],
+  [avg(p.fouls, p.games), 'Fouls pro Spiel'],
 ];
+const seasonName = season(p.log[0]?.season_name);
 ---
 
-<Base title={`${p.first_name} ${p.last_name}`} description={`${p.first_name} ${p.last_name} – Spieler der TG Bad Waldsee Warriors`}>
-  <section class="profile">
-    {
-      p.clip ? (
-        <video class="intro" src={video(p.clip)} muted playsinline preload="auto" aria-label={`Intro-Clip von ${p.first_name} ${p.last_name}`} data-intro />
-      ) : (
-        p.photo && <img src={media(p.photo, 960)} alt={`${p.first_name} ${p.last_name}`} width="320" />
-      )
-    }
-    <div>
-      <p class="muted">{[p.jersey_number !== null ? `#${p.jersey_number}` : null, p.position].filter(Boolean).join(' · ')}</p>
-      <h1>{p.first_name} <span class="last">{p.last_name}</span></h1>
-      <dl class="stats">
-        {stats.map(([k, v]) => (
-          <div>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-      {p.bio && <div class="prose" set:html={publicHtml(p.bio)} />}
+<Base title={title} description={`${title} – Spieler der TG Bad Waldsee Warriors`} active="team">
+  <section class:list={['in', 'top', 'stack', { end: !p.consent }]} aria-label="Spieler">
+    <a class="link meta" href="/team">← Team</a>
+    <div class="player-head">
+      <div class="player-text stack">
+        <h1 class="h1">
+          {p.jersey_number !== null && <span class="team"><span class="sr">Nr. </span>{p.jersey_number}</span>}
+          {p.name}
+        </h1>
+        {p.position && <p class="h5">{p.position}</p>}
+      </div>
+      {
+        p.clip ? (
+          <video class="player-photo photo" src={video(p.clip)} muted playsinline preload="auto" aria-label={`Intro-Clip von ${p.name}`} data-intro />
+        ) : p.photo ? (
+          <img class="player-photo photo" src={media(p.photo, 960)} alt={p.name} width="960" height="1200" />
+        ) : (
+          <div class="player-photo photo-none" aria-hidden="true"><svg class="silhouette" viewBox="4 4 16 17"><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2z" /></svg></div>
+        )
+      }
     </div>
   </section>
 
   {
+    p.consent && (
+      <section class:list={['in', { end: p.log.length === 0 && !p.bio }]} style="padding-top:var(--space-40)" aria-label={`Saison ${seasonName}`.trim()}>
+        <div class="facts">
+          {facts.map(([value, label]) => (
+            <div class="stack"><p class="h2">{value}</p><p class="meta muted">{label}</p></div>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    p.bio && (
+      <section class:list={['in', { end: p.log.length === 0 }]} style="padding-top:var(--space-40)" aria-label="Über den Spieler">
+        <div class="prose" set:html={publicHtml(p.bio)} />
+      </section>
+    )
+  }
+
+  {
     p.log.length > 0 && (
-      <section class="card section">
-        <h2>Spiele</h2>
-        <div class="table-scroll">
-          <table>
+      <section class="in section end" aria-label="Spiele">
+        <h2 class="h2" style="margin-bottom:var(--space-24)">Spiele</h2>
+        <div class="scroll-x">
+          <table class="minitable">
             <thead>
               <tr>
-                <th>Datum</th>
-                <th>Gegner</th>
-                <th class="num">Erg.</th>
-                <th class="num">Pkt</th>
-                <th class="num">2P</th>
-                <th class="num">3P</th>
-                <th class="num">FW</th>
-                <th class="num">F</th>
+                <th class="meta muted" scope="col">Datum</th>
+                <th class="meta muted l" scope="col">Gegner</th>
+                <th class="meta muted" scope="col">Ergebnis</th>
+                <th class="meta muted" scope="col"><abbr title="Punkte">Pkt</abbr></th>
+                <th class="meta muted" scope="col"><abbr title="Zweier getroffen">2P</abbr></th>
+                <th class="meta muted" scope="col"><abbr title="Dreier getroffen">3P</abbr></th>
+                <th class="meta muted" scope="col"><abbr title="Freiwürfe getroffen und geworfen">FW</abbr></th>
+                <th class="meta muted" scope="col"><abbr title="Fouls">F</abbr></th>
               </tr>
             </thead>
             <tbody>
               {p.log.map((g) => (
                 <tr>
-                  <td>{day(g.kickoff_date)}</td>
-                  <td><a href={g.href}>{g.home ? '' : '@ '}{g.opponent}</a></td>
-                  <td class="num">{g.us}:{g.them}</td>
-                  <td class="num"><strong>{g.line.points}</strong></td>
-                  <td class="num">{g.line.fg2_made}</td>
-                  <td class="num">{g.line.fg3_made}</td>
-                  <td class="num">{g.line.ft_made}/{g.line.ft_attempted}</td>
-                  <td class="num">{g.line.fouls}</td>
+                  <td class="copy">{day(g.kickoff_date)}</td>
+                  <td class="copy l"><a href={g.href}>{g.home ? 'vs.' : 'bei'} {g.opponent}</a></td>
+                  <td class:list={['copy', { muted: !g.won }]}>{g.us}:{g.them}</td>
+                  <td class="copy">{g.line.points}</td>
+                  <td class="copy">{g.line.fg2_made}</td>
+                  <td class="copy">{g.line.fg3_made}</td>
+                  <td class="copy">{g.line.ft_made}/{g.line.ft_attempted}</td>
+                  <td class="copy">{g.line.fouls}</td>
                 </tr>
               ))}
             </tbody>
@@ -76,7 +95,6 @@ const stats = [
       </section>
     )
   }
-  <p class="section"><a href="/team">← Team</a></p>
 </Base>
 
 <script>
@@ -91,13 +109,5 @@ const stats = [
 </script>
 
 <style>
-  .profile { display: grid; gap: 24px; align-items: start; }
-  @media (min-width: 760px) { .profile { grid-template-columns: 320px 1fr; } }
-  .profile img { border-radius: var(--radius); width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-  .profile .intro { border-radius: var(--radius); width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: var(--bg); }
-  .last { color: var(--orange); }
-  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin: 0 0 20px; }
-  .stats div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-  .stats dt { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
-  .stats dd { margin: 2px 0 0; font-size: 1.5rem; font-weight: 850; font-variant-numeric: tabular-nums; }
+  abbr { text-decoration: none; }
 </style>

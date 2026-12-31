@@ -1,0 +1,100 @@
+---
+import Base from '../../layouts/Base.astro';
+import NextGame from '../../components/NextGame.astro';
+import LeagueTable from '../../components/LeagueTable.astro';
+import { seasonGames, standings, TEAM_ID } from '../../lib/data';
+import { day, time } from '../../lib/format';
+
+const [games, table] = await Promise.all([seasonGames(), standings()]);
+const next = games.find((g) => !g.played && !g.cancelled);
+const ourLiga = table.find((r) => r.team_permanent_id === TEAM_ID)?.liga_id;
+const league = table.filter((r) => r.liga_id === ourLiga);
+// ?ansicht=tabelle opens the table tab, also without JavaScript
+const showTable = Astro.url.searchParams.get('ansicht') === 'tabelle';
+const updated = league.reduce((max, r) => (r.updated_at > max ? r.updated_at : max), league[0]?.updated_at);
+const stand = updated ? new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }).format(new Date(updated)) : null;
+---
+
+<Base title="Spiele" description="Spielplan, Ergebnisse und Tabelle der TG Bad Waldsee Warriors." active="spiele">
+  <section class="in top stack" aria-label="Spiele">
+    <h1 class="h1">Spiele</h1>
+  </section>
+
+  <section class="in" style="padding-top:var(--space-40)" aria-label="Nächstes Spiel und Kalender">
+    <div class:list={['cols', { hero: next }]}>
+      {next && <NextGame game={next} />}
+      <article class="card">
+        <p class="h3">Alle Spiele im Kalender</p>
+        <p class="copy muted">Alle {games.length} Spiele der Saison im Handy-Kalender, mit Halle und Anwurf.</p>
+        <a class="btn btn-primary h6 push" href="/kalender.ics" style="align-self:flex-start">Kalender abonnieren</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="in end" style="padding-top:var(--space-64)" aria-label="Spielplan und Tabelle" data-tabs>
+    <div class="rule-b" role="tablist" aria-label="Ansicht">
+      <button class:list={['tab', { on: !showTable }]} type="button" role="tab" id="tab-plan" aria-controls="panel-plan" aria-selected={showTable ? 'false' : 'true'}><span class="h5">Spielplan</span></button>
+      <button class:list={['tab', { on: showTable }]} type="button" role="tab" id="tab-tabelle" aria-controls="panel-tabelle" aria-selected={showTable ? 'true' : 'false'}><span class="h5">Tabelle</span></button>
+    </div>
+
+    <div id="panel-plan" role="tabpanel" aria-labelledby="tab-plan" hidden={showTable}>
+      {
+        games.map((g) => (
+          <a class:list={['game', { 'is-next': g === next }]} href={g.href}>
+            <span class="h3">{g.match_day}</span>
+            <span class="meta muted">{day(g.kickoff_date)}</span>
+            <span class:list={['tag', g.home ? 'tag-home' : 'tag-away', 'meta']}>{g.home ? 'Heim' : 'Auswärts'}</span>
+            <span class="h4 opp">{g.opponent}</span>
+            <span class="res">
+              {g.provisional && <span class="tag tag-info meta">vorläufig</span>}
+              {g === next && <span class="tag tag-next meta">Nächstes</span>}
+              {g.played ? (
+                <span class:list={['h3', { muted: !g.won }]}>{g.us}:{g.them}</span>
+              ) : g.cancelled ? (
+                <span class="meta muted">Abgesagt</span>
+              ) : (
+                <span class="meta">{g.kickoff_time ? `${time(g.kickoff_time)} Uhr` : 'Zeit offen'}</span>
+              )}
+            </span>
+          </a>
+        ))
+      }
+    </div>
+
+    <div id="panel-tabelle" role="tabpanel" aria-labelledby="tab-tabelle" hidden={!showTable}>
+      <div class="scroll-x" style="padding-top:var(--space-24)">
+        <LeagueTable rows={league} />
+      </div>
+      <p class="small muted" style="margin-top:var(--space-16)">{stand && `Stand ${stand} · `}Daten: basketball-bund.net</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Tabs: the server renders the chosen view (?ansicht=tabelle); this switches without a reload and keeps the URL in step.
+  const root = document.querySelector('[data-tabs]');
+  const tabs = [...(root?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? [])];
+  const select = (tab: HTMLButtonElement) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')!)?.toggleAttribute('hidden', !on);
+    }
+    const url = new URL(location.href);
+    if (tab.id === 'tab-tabelle') url.searchParams.set('ansicht', 'tabelle');
+    else url.searchParams.delete('ansicht');
+    history.replaceState(null, '', url);
+  };
+  for (const t of tabs) {
+    t.tabIndex = t.getAttribute('aria-selected') === 'true' ? 0 : -1;
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const other = tabs[(tabs.indexOf(t) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      select(other);
+      other.focus();
+    });
+  }
+</script>

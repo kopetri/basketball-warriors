@@ -1,0 +1,51 @@
+---
+// Game tile in jersey colours (design system: NextGame). normal: teaser, the whole tile links to the game page.
+// xl: head of the game page, venue and address link to the map.
+import type { Game } from '../lib/data';
+import { mapUrl, when } from '../lib/format';
+
+interface Props {
+  game: Game;
+  size?: 'normal' | 'xl';
+  label?: string;
+  fit?: boolean;
+}
+const { game: g, size = 'normal', label = 'Nächstes Spiel', fit = false } = Astro.props;
+const xl = size === 'xl';
+const prefix = g.home ? 'vs.' : 'bei';
+const place = [g.venue, g.address].filter(Boolean).join(', ');
+---
+
+<section class:list={['page', 'next', g.home ? 'next-home' : 'next-away', { fit }]} aria-label={xl ? 'Spiel' : 'Nächstes Spiel'}>
+  <div class="tile-group">
+    <div class="tile-main">
+      <div class="row-8">
+        <span class:list={['tag', g.home ? 'tag-on-home' : 'tag-on-away', 'meta']}>{g.home ? 'Heim' : 'Auswärts'}</span>
+        {label && <span class="copy">{label}</span>}
+      </div>
+      {
+        xl ? (
+          <h1 class="h1 opp opp-xl"><span class="h2 pre">{prefix}</span> {g.opponent}</h1>
+        ) : (
+          <div class="opp-line"><span class="h4 pre">{prefix}</span><p class="h2 opp">{g.opponent}</p></div>
+        )
+      }
+    </div>
+    <p class="h4">{when(g.kickoff_date, g.kickoff_time)}</p>
+  </div>
+  {
+    g.venue && (
+      <div class="tile-place">
+        {xl ? (
+          <a class="place-link" href={mapUrl(g.venue, g.address)} target="_blank" rel="noopener" aria-label={`${place}, Karte in neuem Tab`}>
+            <span class="place-text"><span class="copy">{g.venue}</span>{g.address && <span class="copy">{g.address}</span>}</span>
+            <svg class="icon-ne" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+          </a>
+        ) : (
+          <Fragment><p class="copy">{g.venue}</p>{g.address && <p class="copy">{g.address}</p>}</Fragment>
+        )}
+      </div>
+    )
+  }
+  {!xl && <a class="tile-link" href={g.href} aria-label={`Zum Spiel ${prefix} ${g.opponent}`} />}
+</section>

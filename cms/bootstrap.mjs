@@ -65,6 +65,17 @@ const collections = [
     meta: { icon: 'description', display_template: '{{title}}', note: 'Feste Seiten (Impressum, Datenschutz)' },
     fields: [pk, text('slug', { width: 'half', required: true }, { is_unique: true }), text('title', { width: 'half', required: true }), html('body')],
   },
+  {
+    collection: 'partners',
+    meta: { icon: 'handshake', display_template: '{{name}}', sort_field: 'sort', note: 'Partner und Sponsoren: Logoband auf der Startseite' },
+    fields: [
+      pk, status,
+      { field: 'sort', type: 'integer', meta: { hidden: true, interface: 'input' }, schema: {} },
+      text('name', { width: 'half', required: true, note: 'Steht als Alternativtext am Logo; ohne Logo steht der Name im Band' }),
+      text('url', { width: 'half', note: 'Optional: Website des Partners, mit https://' }),
+      image('logo'),
+    ],
+  },
 ];
 
 const relations = [
@@ -73,6 +84,7 @@ const relations = [
   ['players', 'dbb_person', 'dbb_persons'],
   ['news', 'cover', 'directus_files'],
   ['news', 'game', 'dbb_games'],
+  ['partners', 'logo', 'directus_files'],
 ];
 
 const IMPRESSUM = `<h2>Angaben gemäß § 5 DDG</h2>
