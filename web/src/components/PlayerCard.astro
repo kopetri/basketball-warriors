@@ -1,0 +1,36 @@
+---
+// Player card with fixed slots (design system: PlayerCard). The image area always has the same size: photo with
+// consent, silhouette without. variant "platz" is the open spot that leads to Mitmachen.
+import { media } from '../lib/format';
+
+interface Props {
+  player?: { jersey_number: number | null; name: string; position: string | null; photo: string | null; href?: string };
+  variant?: 'spieler' | 'platz';
+  dup?: boolean;
+  // cards in a ticker load at once: the second half sits outside the viewport and would stay empty with lazy loading
+  eager?: boolean;
+}
+const { player: p, variant = 'spieler', dup = false, eager = false } = Astro.props;
+const join = variant === 'platz';
+const href = join ? '/mitmachen' : p?.href;
+const Tag = href ? 'a' : 'div';
+---
+
+<Tag class:list={['page', 'card', 'pcard', { 'pcard-join': join }]} href={href} tabindex={dup && href ? -1 : undefined}>
+  {
+    join ? (
+      <span class="pcard-photo photo" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg></span>
+    ) : p?.photo ? (
+      <img class="pcard-photo photo" src={media(p.photo, 640)} alt="" width="640" height="800" loading={eager ? 'eager' : 'lazy'} />
+    ) : (
+      <span class="pcard-photo photo-none" aria-hidden="true"><svg class="silhouette" viewBox="4 4 16 17"><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2z" /></svg></span>
+    )
+  }
+  <span class="pcard-info">
+    <span class="h4 pcard-title">
+      {!join && p?.jersey_number !== null && <span class="team"><span class="sr">Nr. </span>{p?.jersey_number}</span>}
+      {join ? <span class="pcard-name">Dein Platz</span> : p?.name && <span class="pcard-name">{p.name}</span>}
+    </span>
+    <span class:list={['meta', { muted: !join }]}>{join ? 'Mitmachen →' : p?.position}</span>
+  </span>
+</Tag>

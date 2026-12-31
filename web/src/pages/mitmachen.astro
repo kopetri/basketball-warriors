@@ -1,0 +1,61 @@
+---
+import Base from '../layouts/Base.astro';
+import { seasonGames } from '../lib/data';
+import { partnerMail } from '../lib/format';
+
+const games = await seasonGames();
+const homeGames = games.filter((g) => g.home).length;
+---
+
+<Base title="Mitmachen" description="Mitspielen, Partner werden, Streetball-Turnier: so bist du bei den Warriors dabei." active="mitmachen">
+  <section class="in top stack" aria-label="Mitmachen">
+    <h1 class="h1">Mit&shy;machen</h1>
+  </section>
+
+  <section id="mitspielen" class="in" style="padding-top:var(--space-40)" aria-label="Mitspielen">
+    <div class="sec">
+      <div class="stack">
+        <p class="h2 muted">01</p>
+        <h2 class="h2">Mitspielen</h2>
+        <p class="copy">Training zweimal pro Woche. Komm einfach vorbei.</p>
+        <p class="meta muted">Ab 16 Jahren</p>
+      </div>
+      <div class="cols c3" style="align-content:end">
+        <div class="card"><p class="h3">Mo</p><p class="meta muted">20:00 Uhr</p></div>
+        <div class="card"><p class="h3">Do</p><p class="meta muted">19:00 Uhr</p></div>
+        <div class="card"><p class="h3">Halle</p><p class="meta muted">Gymnasiumhalle</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="partner" class="in" aria-label="Partner werden">
+    <div class="sec">
+      <div class="stack">
+        <p class="h2 muted">02</p>
+        <h2 class="h2">Partner werden</h2>
+        <p class="copy">Unterstütze die Warriors als Partner. Dein Logo läuft auf unserer Startseite, alles Weitere besprechen wir persönlich.</p>
+        <div class="row-16"><a class="btn btn-primary h6" href={partnerMail}>Partner werden</a></div>
+      </div>
+      <div class="stack" style="justify-content:flex-end">
+        <div class="cols c3">
+          {games.length > 0 && <div class="card"><p class="h3">{games.length}</p><p class="meta muted">Ligaspiele pro Saison</p></div>}
+          {homeGames > 0 && <div class="card"><p class="h3">{homeGames}</p><p class="meta muted">Heimspiele</p></div>}
+          <div class="card"><p class="h3">1</p><p class="meta muted">Streetball-Turnier pro Jahr</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="streetball" class="in end" aria-label="Streetball-Turnier">
+    <div class="sec">
+      <div class="stack">
+        <p class="h2 muted">03</p>
+        <h2 class="h2">Streetball-Turnier</h2>
+        <p class="copy">Jeden Juli auf dem Blauen Platz. Das beste Team aus Bad Waldsee wird Stadtmeister.</p>
+      </div>
+      <div class="stack" style="justify-content:flex-end">
+        <div class="datebox"><span class="h3">Juli 2027</span><span class="meta">Termin folgt · Blauer Platz, Döchtbühl</span></div>
+      </div>
+    </div>
+  </section>
+</Base>

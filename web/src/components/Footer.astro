@@ -1,0 +1,30 @@
+---
+// Site footer from the design system: brand, two link groups, legal row.
+import { partnerMail } from '../lib/format';
+---
+
+<footer class="page rule-t">
+  <div class="in ftr foot-grid">
+    <div class="foot-brand">
+      <img class="foot-logo" src="/logo.png" alt="Logo TG Bad Waldsee Warriors" width="64" height="64" loading="lazy" />
+      <p class="h5 foot-claim"><span>Ein Team. Ein Ziel.</span> <span>Ein Warrior.</span></p>
+    </div>
+    <nav class="foot-group" aria-label="Seiten">
+      <p class="meta muted">Seiten</p>
+      <a class="fl copy" href="/team">Team</a>
+      <a class="fl copy" href="/spiele">Spiele</a>
+      <a class="fl copy" href="/mitmachen">Mitmachen</a>
+    </nav>
+    <div class="foot-group">
+      <p class="meta muted">Dabei sein</p>
+      <a class="fl copy" href="/kalender.ics">Kalender abonnieren</a>
+      <a class="fl copy" href={partnerMail}>Partner werden</a>
+      <a class="fl copy" href="https://www.instagram.com/tgbadwaldsee_basketball/" rel="noopener">Instagram</a>
+    </div>
+    <div class="foot-legal">
+      <a class="fl copy" href="https://www.tgev.de/" rel="noopener">TG 1848 Bad Waldsee e.V.</a>
+      <a class="fl copy" href="/impressum">Impressum</a>
+      <a class="fl copy" href="/datenschutz">Datenschutz</a>
+    </div>
+  </div>
+</footer>

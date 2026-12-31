@@ -1,9 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+Astro.response.status = 404;
 ---
 
 <Base title="Nicht gefunden">
-  <h1>Nicht gefunden</h1>
-  <p class="muted">Diese Seite gibt es nicht (mehr).</p>
-  <p><a href="/">Zur Startseite</a></p>
+  <section class="in top end stack">
+    <h1 class="h1">Nicht gefunden</h1>
+    <p class="copy muted">Diese Seite gibt es nicht (mehr).</p>
+    <div class="row-16"><a class="btn btn-primary h6" href="/">Zur Startseite</a></div>
+  </section>
 </Base>

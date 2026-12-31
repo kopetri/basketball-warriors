@@ -7,7 +7,7 @@ Background and decisions: `docs/research.md` (DBB API) and `docs/architecture.md
 |---|---|
 | `sync/` | Mirrors the basketball-bund.net API into Postgres every hour (`dbb_*` tables) |
 | `web/` | Astro site, server-rendered from Postgres (read-only role `web`) |
-| `cms/bootstrap.mjs` | One-time Directus setup: collections `players`, `news`, `pages`, relations, legal page drafts |
+| `cms/bootstrap.mjs` | One-time Directus setup: collections `players`, `news`, `pages`, `partners`, relations, legal page drafts |
 | `infra/cloudflared/` | Shared Cloudflare Tunnel of the NAS (separate project) |
 | `infra/deployer/` | Pulls `main` from GitHub every 5 min and deploys signed commits (separate project) |
 | `tools/player-clip/` | Player intro clip from one photo via Replicate: start/end frames, dark backdrop, video. Guide: `tools/player-clip/README.md` |

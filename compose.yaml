@@ -68,6 +68,8 @@ services:
       DIRECTUS_URL: http://cms:8055
       TEAM_ID: "319452"
       SITE_URL: ${SITE_URL:-https://warriors.hartwig-bw.de}
+      # optional: recipient of the "Partner werden" mail links
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
     networks: [default, tunnel]
 
   backup:

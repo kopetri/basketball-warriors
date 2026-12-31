@@ -9,8 +9,8 @@ if (!p) return Astro.rewrite('/404');
 ---
 
 <Base title={p.title}>
-  <article class="prose">
-    <h1>{p.title}</h1>
-    <div set:html={publicHtml(p.body)} />
+  <article class="in top end stack">
+    <h1 class="h2">{p.title}</h1>
+    <div class="prose" set:html={publicHtml(p.body)} />
   </article>
 </Base>

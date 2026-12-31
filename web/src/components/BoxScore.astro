@@ -1,71 +1,47 @@
 ---
-import { pct } from '../lib/format';
-
+// Our player lines of one game. Players without consent stay anonymous ("Spieler").
 interface Props {
   lines: any[];
-  opponent: any;
-  opponentName: string;
 }
-const { lines, opponent, opponentName } = Astro.props;
-const sum = (k: string) => lines.reduce((s, l) => s + (l[k] ?? 0), 0);
+const { lines } = Astro.props;
 ---
 
-<div class="table-scroll">
-  <table>
+<div class="scroll-x">
+  <table class="minitable">
     <thead>
       <tr>
-        <th>Spieler</th>
-        <th class="num">Pkt</th>
-        <th class="num" title="Zweier getroffen">2P</th>
-        <th class="num" title="Dreier getroffen">3P</th>
-        <th class="num" title="Freiwürfe">FW</th>
-        <th class="num">FW %</th>
-        <th class="num" title="Fouls">F</th>
+        <th class="meta muted l" scope="col">Spieler</th>
+        <th class="meta muted" scope="col"><abbr title="Punkte">Pkt</abbr></th>
+        <th class="meta muted" scope="col"><abbr title="Zweier getroffen">2P</abbr></th>
+        <th class="meta muted" scope="col"><abbr title="Dreier getroffen">3P</abbr></th>
+        <th class="meta muted" scope="col"><abbr title="Freiwürfe getroffen und geworfen">FW</abbr></th>
+        <th class="meta muted" scope="col"><abbr title="Fouls">F</abbr></th>
       </tr>
     </thead>
     <tbody>
       {
         lines.map((l) => (
           <tr>
-            <td>{l.slug ? <a href={`/team/${l.slug}`}>{l.first_name} {l.last_name}</a> : <span class="muted">Spieler</span>}</td>
-            <td class="num">
-              <strong>{l.points}</strong>
-            </td>
-            <td class="num">{l.fg2_made}</td>
-            <td class="num">{l.fg3_made}</td>
-            <td class="num">{l.ft_made}/{l.ft_attempted}</td>
-            <td class="num">{pct(l.ft_made, l.ft_attempted)}</td>
-            <td class="num">{l.fouls}</td>
+            {l.slug ? (
+              <td class="copy l">
+                {l.jersey_number !== null && <span class="team"><span class="sr">Nr. </span>{l.jersey_number}</span>}{' '}
+                <a href={`/team/${l.slug}`}>{l.first_name} {l.last_name}</a>
+              </td>
+            ) : (
+              <td class="copy l muted">Spieler</td>
+            )}
+            <td class="copy">{l.points}</td>
+            <td class="copy">{l.fg2_made}</td>
+            <td class="copy">{l.fg3_made}</td>
+            <td class="copy">{l.ft_made}/{l.ft_attempted}</td>
+            <td class="copy">{l.fouls}</td>
           </tr>
         ))
-      }
-      <tr class="us">
-        <td>TG Bad Waldsee</td>
-        <td class="num">{sum('points')}</td>
-        <td class="num">{sum('fg2_made')}</td>
-        <td class="num">{sum('fg3_made')}</td>
-        <td class="num">{sum('ft_made')}/{sum('ft_attempted')}</td>
-        <td class="num">{pct(sum('ft_made'), sum('ft_attempted'))}</td>
-        <td class="num">{sum('fouls')}</td>
-      </tr>
-      {
-        opponent?.points !== null && opponent?.points !== undefined && (
-          <tr>
-            <td class="muted">{opponentName}</td>
-            <td class="num">{opponent.points}</td>
-            <td class="num">{opponent.fg2_made}</td>
-            <td class="num">{opponent.fg3_made}</td>
-            <td class="num">{opponent.ft_made}/{opponent.ft_attempted}</td>
-            <td class="num">{pct(opponent.ft_made, opponent.ft_attempted)}</td>
-            <td class="num">{opponent.fouls}</td>
-          </tr>
-        )
       }
     </tbody>
   </table>
 </div>
-<p class="muted note">Spieler erscheinen mit Namen, wenn sie der Veröffentlichung zugestimmt haben. Rebounds, Assists und Einsatzzeit werden in dieser Liga nicht erfasst.</p>
 
 <style>
-  .note { font-size: 0.85rem; margin-top: 10px; }
+  abbr { text-decoration: none; }
 </style>

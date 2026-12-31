@@ -1,0 +1,57 @@
+/* Website-only additions to the design system stylesheet (warriors.css, a verbatim copy of the
+   design system's components/bundle.css; change styles there first, then copy). */
+@import '@fontsource-variable/archivo/wdth.css';
+
+:root {
+  /* Self-hosted Archivo (width and weight axes); the package registers it as "Archivo Variable". */
+  --font-display: 'Archivo Variable', 'Archivo', 'Arial Black', sans-serif;
+  --font-text: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+}
+html { background: var(--ground); -webkit-text-size-adjust: 100%; }
+body > .page { min-height: 100vh; display: flex; flex-direction: column; }
+body > .page > main { flex: 1; }
+img.photo, video.photo { display: block; height: auto; }
+.pcard-photo.photo, .player-photo.photo { object-fit: cover; }
+
+/* Skip link: visible on focus only. */
+.page a.skip { position: absolute; left: var(--space-16); top: var(--space-16); z-index: 20; padding: var(--space-16); background: var(--ground); transform: translateY(-200%); }
+.page a.skip:focus { transform: none; }
+
+/* The menu button holds both icons; the "hidden" attribute alone does not hide an SVG element. */
+.burger svg[hidden] { display: none; }
+
+/* Start page: "TG Bad Waldsee" above the team name in regular weight, as set in the design canvas. The design
+   system has no text style for it yet; move this there once it does. */
+.hero-team .stack-8 > .h3 { font-weight: 400; }
+
+/* Editor HTML from the CMS (Impressum, Datenschutz, news, player bio): text styles of the design system. */
+.prose { max-width: 72ch; font-size: 16px; line-height: 1.5; hyphens: auto; overflow-wrap: anywhere; }
+.prose > * + * { margin-top: var(--space-16); }
+.prose h2, .prose h3 { font-family: var(--font-display); font-stretch: 125%; font-weight: 900; text-transform: uppercase; line-height: 1.1; margin-top: var(--space-40); }
+.prose h2 { font-size: 24px; }
+.prose h3 { font-size: 20px; }
+.page .prose ul, .page .prose ol { padding-left: var(--space-24); list-style: revert; }
+.page .prose p, .page .prose ul, .page .prose ol { margin-top: var(--space-16); }
+.prose img { max-width: 100%; height: auto; display: block; }
+.prose a { overflow-wrap: anywhere; }
+
+/* Real names are longer than the placeholders in the design: long words in the big headings break with a hyphen
+   instead of running out of the page (player name, opponent). */
+.player-text, .tile-main { min-width: 0; }
+.player-text .h1, .next .opp, .band .h3, .game .opp { hyphens: auto; overflow-wrap: anywhere; }
+
+/* Widths between the two drawn ones (390 and 1440 px). The design system does not cover them yet; these rules only
+   keep content inside its box and should move into the design system once the in-between widths are designed.
+   - h1 scales with the page between 761 and 1439 px, so "Warriors" stays inside its hero column (104 px at 1440).
+   - below 390 px the h1 shrinks with the page.
+   - Mitmachen: the two-column sections stack below 1040 px, the three fact cards need the full width. */
+@container (min-width: 761px) and (max-width: 1439px) {
+  .h1 { font-size: clamp(48px, calc(8.1cqw - 13px), 104px); }
+}
+@container (max-width: 389px) {
+  .h1 { font-size: 12.3cqw; }
+}
+@container (min-width: 761px) and (max-width: 1040px) {
+  .sec { grid-template-columns: minmax(0, 1fr); gap: var(--space-24); }
+}
+.page article > .h2, .page section > .h1, .sec .card .meta { hyphens: auto; overflow-wrap: anywhere; }

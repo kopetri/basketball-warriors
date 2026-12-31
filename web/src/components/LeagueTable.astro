@@ -1,0 +1,49 @@
+---
+// League table (design system: LeagueTable). compact: the short version on the start page.
+import { TEAM_ID } from '../lib/data';
+import { minus, signed } from '../lib/format';
+
+interface Props {
+  rows: any[];
+  compact?: boolean;
+}
+const { rows, compact = false } = Astro.props;
+---
+
+<table class="minitable">
+  <thead>
+    <tr>
+      <th class="meta muted" scope="col"><abbr title="Platz">#</abbr></th>
+      <th class="meta muted l" scope="col">Team</th>
+      <th class="meta muted" scope="col"><abbr title="Spiele">Sp</abbr></th>
+      <th class="meta muted" scope="col"><abbr title="Siege">S</abbr></th>
+      <th class="meta muted" scope="col"><abbr title="Niederlagen">N</abbr></th>
+      {!compact && <th class="meta muted hide-s" scope="col">Körbe</th>}
+      {!compact && <th class="meta muted" scope="col"><abbr title="Korbdifferenz">Diff</abbr></th>}
+      <th class="meta muted" scope="col"><abbr title="Punkte">Pkt</abbr></th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      rows.map((r) => {
+        const us = r.team_permanent_id === TEAM_ID;
+        return (
+          <tr class={us ? 'us' : undefined}>
+            <td class:list={['copy', { team: us }]}>{r.rank}</td>
+            <td class="copy l">{r.name}</td>
+            <td class="copy">{r.games}</td>
+            <td class="copy">{r.wins}</td>
+            <td class="copy">{r.losses}</td>
+            {!compact && <td class="copy hide-s">{r.points_for}:{r.points_against}</td>}
+            {!compact && <td class="copy">{signed(r.points_for - r.points_against)}</td>}
+            <td class:list={['copy', { team: us }]}>{minus(r.points)}</td>
+          </tr>
+        );
+      })
+    }
+  </tbody>
+</table>
+
+<style>
+  abbr { text-decoration: none; }
+</style>

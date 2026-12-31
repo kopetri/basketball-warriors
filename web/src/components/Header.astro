@@ -1,0 +1,51 @@
+---
+// Site header from the design system (Navigation). Below 760 px the links sit behind the menu button.
+interface Props {
+  active?: 'start' | 'team' | 'spiele' | 'mitmachen';
+}
+const { active } = Astro.props;
+const nav = [
+  ['team', 'Team', '/team'],
+  ['spiele', 'Spiele', '/spiele'],
+  ['mitmachen', 'Mitmachen', '/mitmachen'],
+] as const;
+---
+
+<header class="page rule-b" data-header>
+  <div class="in hdr">
+    <a class="brand" href="/" aria-label="Startseite TG Bad Waldsee Warriors">
+      <img src="/logo.png" alt="" width="64" height="64" />
+      <span class="h5">TG Bad Waldsee<br /><span class="team">Warriors</span></span>
+    </a>
+    <button class="burger" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="menu-haupt" data-burger>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" data-icon-open><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" data-icon-close hidden><path d="M5 5l14 14M19 5L5 19"></path></svg>
+    </button>
+    <nav class="links" id="menu-haupt" aria-label="Hauptnavigation">
+      {nav.map(([key, label, href]) => (
+        <a class:list={['nav-a', { on: active === key }]} href={href} aria-current={active === key ? 'page' : undefined}><span class="h5">{label}</span></a>
+      ))}
+    </nav>
+  </div>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  const burger = header?.querySelector<HTMLButtonElement>('[data-burger]');
+  if (header && burger) {
+    const set = (open: boolean) => {
+      header.classList.toggle('is-open', open);
+      burger.setAttribute('aria-expanded', String(open));
+      burger.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
+      burger.querySelector('[data-icon-open]')?.toggleAttribute('hidden', open);
+      burger.querySelector('[data-icon-close]')?.toggleAttribute('hidden', !open);
+    };
+    burger.addEventListener('click', () => set(!header.classList.contains('is-open')));
+    header.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && header.classList.contains('is-open')) {
+        set(false);
+        burger.focus();
+      }
+    });
+  }
+</script>
