@@ -51,6 +51,8 @@ gate (see `MEMBER_JOIN`, `PLAYER_GATE`, `boxScore`, `roster`, `player` and `isPu
 
 ## Internal area (`/intern`)
 
+Overview for people: `docs/internal-area.md`. Rules for changes:
+
 - Everything under `/intern` needs a session; `web/src/middleware.ts` guards it, checks the Origin of every form and
   keeps the pages out of caches and search engines. `Astro.locals.member` is the signed-in member.
 - Every action is a plain form POST to its own page and is checked on the server: role (`isCoach`, `isAdmin` in

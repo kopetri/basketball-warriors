@@ -94,6 +94,7 @@ If the restore reports an error, `cms`, `sync` and `web` stay stopped. Check the
 
 `/intern` is the team's own area: members answer trainings and games, share rides to away games and take home game
 duties. Coaches and admins see all answers, invite members and remove them.
+Roles, routes, tables, security and operations in detail: `docs/internal-area.md`.
 
 - **Data.** Tables `intern_*` in `sync/schema.sql`. The sync creates them at start and lets the database role `web`
   write them (and only them). No member data is in this repo.
