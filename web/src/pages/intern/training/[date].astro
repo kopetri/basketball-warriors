@@ -1,0 +1,94 @@
+---
+// One training. Everyone answers here; coaches also see who is in, out or open, enter answers for others
+// and can cancel the training.
+import Base from '../../../layouts/Base.astro';
+import OwnAnswer from '../../../components/intern/OwnAnswer.astro';
+import AnswerGroups from '../../../components/intern/AnswerGroups.astro';
+import AbsageSheet from '../../../components/intern/AbsageSheet.astro';
+import AntwortSheet from '../../../components/intern/AntwortSheet.astro';
+import Sheet from '../../../components/intern/Sheet.astro';
+import Status from '../../../components/intern/Status.astro';
+import { isCoach } from '../../../lib/intern/auth';
+import { answerPost, answersFor, cancelTraining, eventByKey, eventLabel, ownAnswers } from '../../../lib/intern/events';
+import { memberPhotos } from '../../../lib/intern/members';
+import { day } from '../../../lib/format';
+
+const member = Astro.locals.member!;
+const coach = isCoach(member);
+const date = String(Astro.params.date);
+const event = await eventByKey(`t-${date}`);
+if (!event) return Astro.rewrite('/404');
+const key = event.key;
+const page = event.href;
+const params = Astro.url.searchParams;
+
+let sheet = params.has('absage') ? 'absage' : params.has('antwort') ? 'antwort' : params.has('absagen') ? 'absagen' : undefined;
+let targetId = Number(params.get('antwort'));
+let error = false;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = String(form.get('action') ?? '');
+  if (action === 'cancel-training') {
+    if (coach) await cancelTraining(date, member.id);
+    return Astro.redirect(page, 303);
+  }
+  const result = await answerPost(action, form, member, key);
+  if (result && !result.done) {
+    sheet = result.sheet;
+    targetId = result.target ?? targetId;
+    error = true;
+    Astro.response.status = 422;
+  } else {
+    return Astro.redirect(result?.done && result.target ? `${page}#person-${result.target}` : `${page}#antwort-title`, 303);
+  }
+}
+
+const open = !event.cancelled && !event.started;
+const own = (await ownAnswers(member.id, [key])).get(key)?.answer;
+const rows = coach ? await answersFor(key) : [];
+const photos = coach ? await memberPhotos() : new Map<number, string>();
+const target = coach && open ? rows.find((r) => r.id === targetId && r.id !== member.id) : undefined;
+const label = eventLabel(event);
+
+// The own answer shows while the training is on; after the start only if there is one.
+const showAnswer = !event.cancelled && (open || !!own);
+const showCancel = coach && open;
+---
+
+<Base title="Training" area="intern" active="termine">
+  <section class:list={['in', 'top', 'stack-8', { end: !coach && !showAnswer }]} aria-labelledby="page-title">
+    <a class="link meta" href="/intern" style="align-self:flex-start">← Termine</a>
+    <h1 class="h2" id="page-title">Training</h1>
+    {event.cancelled && <Status icon="off" muted>Fällt aus</Status>}
+    <p class="meta">{event.when}</p>
+    <p class="copy muted">{event.place}</p>
+  </section>
+
+  {showAnswer && <OwnAnswer event={event} own={own} editing={params.has('aendern')} absageHref={`${page}?absage=1`} changeHref={`${page}?aendern=1#antwort-title`} end={!coach} />}
+
+  {coach && <AnswerGroups rows={rows} me={member.id} photos={photos} locked={!open} editHref={(id) => `${page}?antwort=${id}`} ids={['dabei-title', 'abgesagt-title', 'offen-title']} end={!showCancel} />}
+
+  {
+    showCancel && (
+      <section class="in top end" aria-label="Training absagen">
+        <div class="narrow"><a class="btn btn-danger h6 btn-block" id="training-absagen" href={`${page}?absagen=1`}>Training absagen</a></div>
+      </section>
+    )
+  }
+
+  <Fragment slot="sheet">
+    {open && sheet === 'absage' && <AbsageSheet eventKey={key} context={label} close={`${page}#antwort-title`} error={error} />}
+    {sheet === 'antwort' && target && <AntwortSheet eventKey={key} context={label} close={`${page}#person-${target.id}`} target={target} error={error} />}
+    {
+      showCancel && sheet === 'absagen' && (
+        <Sheet title={`Training am ${day(event.date)} absagen?`} close={`${page}#training-absagen`} id="sheet-absagen">
+          <p class="copy">Alle sehen dann „Fällt aus“ statt der Knöpfe.</p>
+          <form method="post">
+            <input type="hidden" name="action" value="cancel-training" />
+            <div class="btn-pair"><a class="btn btn-secondary h6" href={`${page}#training-absagen`}>Abbrechen</a><button class="btn btn-danger-solid h6" type="submit">Absagen</button></div>
+          </form>
+        </Sheet>
+      )
+    }
+  </Fragment>
+</Base>

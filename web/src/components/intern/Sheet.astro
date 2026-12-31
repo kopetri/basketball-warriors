@@ -1,0 +1,37 @@
+---
+// Sheet of the design system: bottom drawer on the phone, dialog on the desktop. The server renders it as a state
+// of the page (a query parameter opens it), so it works without JavaScript; "close" is the address without it.
+// Use inside <Fragment slot="sheet"> of the Base layout.
+interface Props {
+  title: string;
+  close: string;
+  // the event or person the sheet belongs to, e.g. "Sa 31.10. · vs. TG Stockach"
+  context?: string;
+  id?: string;
+}
+const { title, close, context, id = 'sheet-title' } = Astro.props;
+---
+
+<div class="sheet-layer" data-sheet data-close={close}>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby={id}>
+    <div class="sheet-head">
+      <h2 class="h4" id={id} tabindex="-1">{title}</h2>
+      <a class="icon-btn" href={close} aria-label="Schließen"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></a>
+    </div>
+    {context && <p class="meta muted">{context}</p>}
+    <slot />
+  </div>
+</div>
+
+<script>
+  // Focus moves into the dialog, the page behind is inert, Escape and a click on the backdrop close it.
+  const layer = document.querySelector<HTMLElement>('[data-sheet]');
+  if (layer) {
+    for (const el of layer.parentElement?.children ?? []) if (el !== layer && el.tagName !== 'SCRIPT') el.setAttribute('inert', '');
+    const first = layer.querySelector<HTMLElement>('[autofocus], [aria-invalid="true"]') ?? layer.querySelector<HTMLElement>('h2[tabindex]');
+    first?.focus();
+    const close = () => location.assign(layer.dataset.close!);
+    document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
+    layer.addEventListener('click', (e) => e.target === layer && close());
+  }
+</script>

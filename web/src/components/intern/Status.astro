@@ -1,0 +1,12 @@
+---
+// StatusTag of the design system: a state as icon plus word, e.g. "Dabei", "Abgesagt", "Fällt aus", "Voll".
+import Icon from './Icon.astro';
+
+interface Props {
+  icon: 'check' | 'x' | 'off' | 'clock';
+  muted?: boolean;
+}
+const { icon, muted = false } = Astro.props;
+---
+
+<p class:list={['status', 'copy', { muted }]}><Icon name={icon} sm /><slot /></p>

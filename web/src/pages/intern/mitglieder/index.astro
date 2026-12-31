@@ -1,0 +1,185 @@
+---
+// Members for coaches and admins: list (coach) or table (admin). Sheets are states of the page, opened by a query
+// parameter; every action is a POST to this page and is checked again on the server.
+import Base from '../../../layouts/Base.astro';
+import Sheet from '../../../components/intern/Sheet.astro';
+import LinkField from '../../../components/intern/LinkField.astro';
+import MemberAvatar from '../../../components/intern/MemberAvatar.astro';
+import MemberState from '../../../components/intern/MemberState.astro';
+import { isAdmin, isCoach, type Role } from '../../../lib/intern/auth';
+import { fullName, listMembers, memberById, removeMember, renewLink, ROLES, setRole, type MemberRow } from '../../../lib/intern/members';
+
+const me = Astro.locals.member!;
+if (!isCoach(me)) return Astro.rewrite('/404');
+const admin = isAdmin(me);
+
+const PAGE = '/intern/mitglieder';
+const rowId = (m: { id: number }) => `m-${m.id}`;
+const back = (m: { id: number }) => `${PAGE}#${rowId(m)}`;
+const toId = (v: unknown) => (/^\d{1,9}$/.test(String(v ?? '')) ? Number(v) : undefined);
+// Coaches manage players only; nobody changes his own role or access or removes himself.
+const canManage = (m: MemberRow) => m.id !== me.id && (admin || m.role === 'spieler');
+// The sheet of the own person exists for admins only (photo).
+const canOpen = (m: MemberRow) => canManage(m) || admin;
+
+let sheet: { kind: 'person' | 'rolle' | 'entfernen' | 'link'; m: MemberRow } | undefined;
+let error: string | undefined;
+let link: string | undefined;
+let picked: string | undefined;
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const action = String(form.get('action') ?? '');
+  const id = toId(form.get('id'));
+  const target = id === undefined ? undefined : await memberById(id);
+  if (!target) return Astro.redirect(PAGE, 303);
+  if (!canManage(target)) return new Response(null, { status: 403 });
+
+  if (action === 'role') {
+    if (!admin) return new Response(null, { status: 403 });
+    picked = String(form.get('rolle') ?? '');
+    error = ROLES.some(([r]) => r === picked) ? await setRole(target.id, picked as Role, me) : 'Wähl eine Rolle.';
+    if (!error) return Astro.redirect(back(target), 303);
+    sheet = { kind: 'rolle', m: target };
+  } else if (action === 'remove') {
+    error = await removeMember(target.id, me);
+    if (!error) return Astro.redirect(PAGE, 303);
+    sheet = { kind: 'entfernen', m: target };
+  } else if (action === 'renew-link') {
+    // The link is shown in this response only: just its hash is stored.
+    const path = await renewLink(target.id, me);
+    if (path) {
+      link = (process.env.SITE_URL ?? Astro.url.origin) + path;
+      sheet = { kind: 'link', m: target };
+      Astro.response.headers.set('Cache-Control', 'no-store');
+    } else {
+      error = 'Nur Admins erstellen Links für Trainer und Admins.';
+      sheet = { kind: 'person', m: target };
+    }
+  } else {
+    return new Response(null, { status: 400 });
+  }
+  if (error) Astro.response.status = 422;
+}
+
+const members = await listMembers();
+if (Astro.request.method !== 'POST') {
+  const param = (name: string) => {
+    const id = toId(Astro.url.searchParams.get(name));
+    return id === undefined ? undefined : members.find((m) => m.id === id);
+  };
+  const person = param('person');
+  const rolle = param('rolle');
+  const entfernen = param('entfernen');
+  if (person && canOpen(person)) sheet = { kind: 'person', m: person };
+  else if (rolle && admin && canManage(rolle)) sheet = { kind: 'rolle', m: rolle };
+  else if (entfernen && canManage(entfernen)) sheet = { kind: 'entfernen', m: entfernen };
+}
+
+const roleLabel = (m: { role: Role }) => ROLES.find(([r]) => r === m.role)![1];
+const name = (m: MemberRow) => (m.id === me.id ? 'Du' : fullName(m));
+const hasNr = (m: MemberRow) => m.jersey_number !== null;
+// "Nr. 8" names the person in titles and for screen readers; without a number the name does.
+const nr = (m: MemberRow) => (hasNr(m) ? `Nr. ${m.jersey_number}` : fullName(m));
+const line = (m: MemberRow) => (hasNr(m) ? `Nr. ${m.jersey_number} · ${roleLabel(m)}` : roleLabel(m));
+const invited = members.filter((m) => m.state === 'eingeladen').length;
+const listHead = `${members.length} ${members.length === 1 ? 'Mitglied' : 'Mitglieder'}${invited ? `, davon ${invited} eingeladen` : ''}`;
+const cms = admin ? process.env.CMS_URL : undefined;
+const s = sheet?.m;
+---
+
+<Base title="Mitglieder" area="intern" active="mitglieder">
+  <section class="in top stack-8" aria-labelledby="page-title">
+    <h1 class="h2" id="page-title">Mitglieder</h1>
+    <a class="link meta" href="/intern/mitglieder/einladen" style="align-self:flex-start"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"></path></svg>Einladen</a>
+  </section>
+
+  <section class="in top end" aria-labelledby="liste-title">
+    <div class="list-head"><h2 class="meta" id="liste-title">{listHead}</h2></div>
+    {!admin && (
+      <ul aria-labelledby="liste-title">
+        {members.map((m) => (
+          <li class="item" id={rowId(m)}>
+            <MemberAvatar photo={m.photo} />
+            <div class="item-body">
+              {canManage(m) ? (
+                <a class="item-link item-title h4" href={`${PAGE}?person=${m.id}`}>{name(m)}<span class="sr">{hasNr(m) && `, Nr. ${m.jersey_number}`} bearbeiten</span></a>
+              ) : (
+                <p class="item-title h4">{name(m)}</p>
+              )}
+              <p class="copy muted">{line(m)}</p>
+            </div>
+            {m.state !== 'aktiv' && <div class="item-end"><MemberState state={m.state} as="p" /></div>}
+          </li>
+        ))}
+      </ul>
+    )}
+    {admin && (
+      <div class="scroll-x">
+        <table class="minitable members">
+          <caption class="sr">Mitglieder mit Rolle und Zugang</caption>
+          <thead><tr><th class="meta muted" scope="col">Person</th><th class="meta muted l" scope="col">Rolle</th><th class="meta muted l" scope="col">Zugang</th><th scope="col"><span class="sr">Bearbeiten</span></th></tr></thead>
+          <tbody>
+            {members.map((m) => (
+              <tr id={rowId(m)}>
+                <td><div class="row-16"><MemberAvatar photo={m.photo} /><div class="item-body"><p class="item-title h4">{name(m)}</p>{hasNr(m) && <p class="copy muted">Nr. {m.jersey_number}</p>}</div></div></td>
+                <td class="l"><span class="copy">{roleLabel(m)}</span></td>
+                <td class="l"><MemberState state={m.state} /></td>
+                <td><a class="link meta" href={`${PAGE}?person=${m.id}`}>Bearbeiten<span class="sr"> {nr(m)}</span></a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </section>
+
+  <Fragment slot="sheet">
+    {sheet?.kind === 'person' && s && (
+      <Sheet title={nr(s)} close={back(s)} context={`${name(s)} · ${roleLabel(s)}`} id="sheet-person">
+        {error && <p class="field-error copy" role="alert"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>{error}</p>}
+        <ul>
+          {admin && canManage(s) && (
+            <li class="item"><div class="item-body"><p class="meta">Rolle</p><p class="copy">{roleLabel(s)}</p></div><div class="item-end"><a class="link meta" href={`${PAGE}?rolle=${s.id}`}>Ändern<span class="sr"> Rolle von {nr(s)}</span></a></div></li>
+          )}
+          {admin && (
+            <li class="item"><div class="item-body"><p class="meta">Foto</p><p class="copy">{s.photo ? 'Vorhanden' : 'Kein Foto'}</p></div>{cms && <div class="item-end"><a class="link meta" href={cms} target="_blank" rel="noopener">{s.photo ? 'Ersetzen' : 'Hochladen'}<span class="sr"> Foto von {nr(s)}</span></a></div>}</li>
+          )}
+          {canManage(s) && (
+            <li class="item"><div class="item-body"><p class="meta">Zugang</p><MemberState state={s.state} as="p" /></div><div class="item-end"><form class="inline" method="post" action={PAGE}><input type="hidden" name="action" value="renew-link" /><input type="hidden" name="id" value={s.id} /><button class="link meta" type="submit">Neuer Zugangslink<span class="sr"> für {nr(s)}</span></button></form></div></li>
+          )}
+        </ul>
+        {canManage(s) && <a class="btn btn-danger h6 btn-block" href={`${PAGE}?entfernen=${s.id}`}>Entfernen</a>}
+      </Sheet>
+    )}
+    {sheet?.kind === 'entfernen' && s && (
+      <Sheet title={`${nr(s)} entfernen?`} close={back(s)} id="sheet-entfernen">
+        <p class="copy">{fullName(s)} ist dann nicht mehr im Team, der Zugang endet sofort.</p>
+        {error && <p class="field-error copy" role="alert"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>{error}</p>}
+        <form class="btn-pair" method="post" action={PAGE}>
+          <input type="hidden" name="action" value="remove" /><input type="hidden" name="id" value={s.id} />
+          <a class="btn btn-secondary h6" href={back(s)}>Abbrechen</a><button class="btn btn-danger-solid h6" type="submit">Entfernen</button>
+        </form>
+      </Sheet>
+    )}
+    {sheet?.kind === 'rolle' && s && (
+      <Sheet title={`Rolle von ${nr(s)}`} close={back(s)} id="sheet-rolle">
+        <form class="stack-24" method="post" action={PAGE}>
+          <input type="hidden" name="action" value="role" /><input type="hidden" name="id" value={s.id} />
+          <fieldset class:list={['choice', { 'is-error': error }]} aria-describedby={error ? 'rolle-e' : undefined}><legend class="sr">Rolle</legend>
+            {ROLES.map(([value, label]) => (
+              <label class="option"><input type="radio" name="rolle" value={value} checked={(picked ?? s.role) === value} /><span class="option-mark"></span><span class="copy">{label}</span></label>
+            ))}
+          </fieldset>
+          {error && <p class="field-error copy" id="rolle-e" role="alert"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>{error}</p>}
+          <div class="btn-pair"><a class="btn btn-secondary h6" href={back(s)}>Abbrechen</a><button class="btn btn-primary h6" type="submit">Speichern</button></div>
+        </form>
+      </Sheet>
+    )}
+    {sheet?.kind === 'link' && s && link && (
+      <Sheet title={`Zugangslink für ${nr(s)}`} close={back(s)} id="sheet-link">
+        <LinkField id="zugangslink" url={link} />
+      </Sheet>
+    )}
+  </Fragment>
+</Base>

@@ -16,7 +16,7 @@ const seasonName = season(p.log[0]?.season_name);
 ---
 
 <Base title={title} description={`${title} – Spieler der TG Bad Waldsee Warriors`} active="team">
-  <section class:list={['in', 'top', 'stack', { end: !p.consent }]} aria-label="Spieler">
+  <section class:list={['in', 'top', 'stack', { end: !p.show_stats && !p.bio }]} aria-label="Spieler">
     <a class="link meta" href="/team">← Team</a>
     <div class="player-head">
       <div class="player-text stack">
@@ -28,9 +28,9 @@ const seasonName = season(p.log[0]?.season_name);
       </div>
       {
         p.clip ? (
-          <video class="player-photo photo" src={video(p.clip)} muted playsinline preload="auto" aria-label={`Intro-Clip von ${p.name}`} data-intro />
+          <video class="player-photo photo" src={video(p.clip)} muted playsinline preload="auto" aria-label={`Intro-Clip von ${p.name || title}`} data-intro />
         ) : p.photo ? (
-          <img class="player-photo photo" src={media(p.photo, 960)} alt={p.name} width="960" height="1200" />
+          <img class="player-photo photo" src={media(p.photo, 960)} alt={p.name || title} width="960" height="1200" />
         ) : (
           <div class="player-photo photo-none" aria-hidden="true"><svg class="silhouette" viewBox="4 4 16 17"><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2z" /></svg></div>
         )
@@ -39,7 +39,7 @@ const seasonName = season(p.log[0]?.season_name);
   </section>
 
   {
-    p.consent && (
+    p.show_stats && (
       <section class:list={['in', { end: p.log.length === 0 && !p.bio }]} style="padding-top:var(--space-40)" aria-label={`Saison ${seasonName}`.trim()}>
         <div class="facts">
           {facts.map(([value, label]) => (

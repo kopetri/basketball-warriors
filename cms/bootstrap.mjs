@@ -104,12 +104,19 @@ const DATENSCHUTZ = `<h2>Verantwortlicher</h2>
 San Francisco, CA 94107, USA. Cloudflare verarbeitet dabei technisch notwendige Daten wie Ihre IP-Adresse, um die Website
 sicher und schnell auszuliefern (Art. 6 Abs. 1 lit. f DSGVO). Cloudflare ist unter dem EU-US Data Privacy Framework zertifiziert.</p>
 <h2>Cookies, Tracking, externe Inhalte</h2>
-<p>Diese Website setzt keine Cookies, verwendet keine Analyse- oder Tracking-Werkzeuge und lädt keine Schriften oder Skripte
-von fremden Servern.</p>
+<p>Die öffentlichen Seiten setzen keine Cookies. Die Website verwendet keine Analyse- oder Tracking-Werkzeuge und lädt keine
+Schriften oder Skripte von fremden Servern.</p>
+<h2>Interner Bereich</h2>
+<p>Mitglieder der Mannschaft können sich im internen Bereich anmelden. Dort werden Anmeldename, Vorname, Rückennummer,
+ein Passwort (nur als Prüfwert), Zu- und Absagen zu Trainings und Spielen mit einem Grund aus einer festen Auswahl,
+Fahrgemeinschaften und Heimspiel-Dienste gespeichert (Art. 6 Abs. 1 lit. b und f DSGVO). Nach der Anmeldung wird ein
+technisch notwendiges Cookie gesetzt, das angemeldet hält; es wird beim Abmelden gelöscht. Verantwortlich für diese
+Daten sind die Betreiber der Website. Wird ein Mitglied entfernt, werden seine Antworten, Fahrten und Dienste gelöscht.</p>
 <h2>Daten der Spieler</h2>
 <p>Namen, Fotos und Statistiken von Spielern werden nur mit deren Einwilligung veröffentlicht (Art. 6 Abs. 1 lit. a DSGVO).
-Die Einwilligung kann jederzeit mit Wirkung für die Zukunft widerrufen werden. Spielstatistiken stammen von
-basketball-bund.net. Ohne Einwilligung erscheinen Spieler nur anonym.</p>
+Jeder Spieler schaltet Name, Foto und Statistik in seinem Profil im internen Bereich einzeln frei und kann das dort
+jederzeit mit Wirkung für die Zukunft zurücknehmen. Spielstatistiken stammen von basketball-bund.net. Ohne Freigabe
+erscheinen Spieler nur mit Rückennummer und Position.</p>
 <h2>Ihre Rechte</h2>
 <p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und
 Widerspruch. Sie können sich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel beim Landesbeauftragten

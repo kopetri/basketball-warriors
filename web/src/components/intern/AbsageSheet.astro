@@ -1,0 +1,26 @@
+---
+// Sheet "Warum kannst du nicht?": a no needs one of the reasons. Posts action "absage" to the page it is on.
+import Sheet from './Sheet.astro';
+import Icon from './Icon.astro';
+import { REASONS } from '../../lib/intern/events';
+
+interface Props {
+  eventKey: string;
+  context: string; // "Sa 31.10. · vs. TG Stockach"
+  close: string;
+  error?: boolean;
+}
+const { eventKey, context, close, error = false } = Astro.props;
+---
+
+<Sheet title="Warum kannst du nicht?" close={close} context={context} id="sheet-absage">
+  <form class="stack-24" method="post">
+    <input type="hidden" name="action" value="absage" /><input type="hidden" name="key" value={eventKey} />
+    <fieldset class:list={['choice', { 'is-error': error }]} aria-describedby={error ? 'absage-err' : undefined}><legend class="sr">Grund</legend>
+      {REASONS.map((r) => <label class="option"><input type="radio" name="grund" value={r} /><span class="option-mark"></span><span class="copy">{r}</span></label>)}
+    </fieldset>
+    {error && <p class="field-error copy" id="absage-err" role="alert"><Icon name="x" sm />Wähl einen Grund.</p>}
+    <div class="notice"><Icon name="info" /><p class="copy">Den Grund sehen nur Trainer und Admin.</p></div>
+    <div class="btn-pair"><a class="btn btn-secondary h6" href={close}>Abbrechen</a><button class="btn btn-primary h6" type="submit">Absagen</button></div>
+  </form>
+</Sheet>

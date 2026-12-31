@@ -20,12 +20,13 @@ the repo owner (`kopetri`), so your pull requests target `develop`.
 
 ## Consent gate
 
-Players appear by name, photo or statistics only when their CMS record has `consent = true` and
-`status = 'published'`. Without consent a published player still has a card with jersey number and position (and a page
+Players appear by name, photo or statistics only when released: a member of the internal area releases each of the
+three in his profile (he belongs to the CMS player with the same jersey number); a player without a member account
+needs `consent = true` in the CMS. The CMS record has to be `status = 'published'` in both cases. Without a release a published player still has a card with jersey number and position (and a page
 at `/team/nr-<number>`, never under the name-based slug); in box scores everyone without consent shows as "Spieler".
 This gate is about showing, not storing: the database may hold all names from the DBB data (our players, opponents,
 referees), and `dbb_raw` keeps the API responses unfiltered. Every query that touches players or box scores keeps this
-gate (see `PLAYER_GATE`, `boxScore`, `roster`, `player` and `isPublicFile` in `web/src/lib/data.ts`).
+gate (see `MEMBER_JOIN`, `PLAYER_GATE`, `boxScore`, `roster`, `player` and `isPublicFile` in `web/src/lib/data.ts`).
 
 ## Website (`web/`)
 
@@ -40,13 +41,27 @@ gate (see `PLAYER_GATE`, `boxScore`, `roster`, `player` and `isPublicFile` in `w
   change styles in the design system first, then copy the file. Website-only rules (font files, CMS prose, widths the
   design does not cover) live in `web/src/styles/site.css`. Pages use these classes, no scoped colours or font sizes.
   Font: Archivo, self-hosted from `@fontsource-variable/archivo`. The public pages set no cookies and load nothing from
-  other servers (German privacy law).
+  other servers (German privacy law); the only cookie is the session of the internal area, set after a login.
 - Navigation: Team, Spiele, Mitmachen. `/spiele` holds schedule and table as tabs (`?ansicht=tabelle`); `/spielplan`
   and `/tabelle` redirect there. News pages still exist but are not linked (content concept). `/kalender.ics` is the
   calendar feed of all games.
 - Text on the site is German. Dates come from the database as `YYYY-MM-DD` strings; format them with the helpers in
   `web/src/lib/format.ts`.
 - Check layout at 390 px width too: no horizontal page scroll; wide tables scroll inside `.table-scroll`.
+
+## Internal area (`/intern`)
+
+Overview for people: `docs/internal-area.md`. Rules for changes:
+
+- Everything under `/intern` needs a session; `web/src/middleware.ts` guards it, checks the Origin of every form and
+  keeps the pages out of caches and search engines. `Astro.locals.member` is the signed-in member.
+- Every action is a plain form POST to its own page and is checked on the server: role (`isCoach`, `isAdmin` in
+  `web/src/lib/intern/auth.ts`), event (`eventByKey`), member. Never trust hidden fields.
+- Players never see other people's answers or counts; rides and home game duties are visible to everyone signed in.
+  Reasons for a "no" come from a fixed list, there is no free text (no health data).
+- Sheets (drawers) are a server-rendered state of the page (query parameter, `components/intern/Sheet.astro`).
+- The tables `intern_*` are the only ones the `web` role may write (`WEB_WRITE_TABLES` in `sync/sync.mjs`).
+- Member data, photos and internal links never go into the repo; tests and docs use placeholders.
 
 ## Checks before a pull request
 

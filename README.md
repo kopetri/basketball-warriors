@@ -90,6 +90,29 @@ ssh nas 'cd /volume1/docker/warriors && sudo docker compose stop cms sync web \
 
 If the restore reports an error, `cms`, `sync` and `web` stay stopped. Check the error, then start them with the last command.
 
+## Internal area
+
+`/intern` is the team's own area: members answer trainings and games, share rides to away games and take home game
+duties. Coaches and admins see all answers, invite members and remove them.
+Roles, routes, tables, security and operations in detail: `docs/internal-area.md`.
+
+- **Data.** Tables `intern_*` in `sync/schema.sql`. The sync creates them at start and lets the database role `web`
+  write them (and only them). No member data is in this repo.
+- **Login.** User name and password (scrypt), sessions in the database, one cookie (`warriors_intern`, HttpOnly) that
+  is set only after a login. No mail is sent: a coach or admin creates a one-time link (valid 7 days) and passes it on;
+  the same kind of link resets a forgotten password. The login name is chosen when inviting (left empty, it is
+  derived from the first name); members change their password in the profile, which ends their other sessions.
+  Forms are accepted only from the site's own origin (`web/src/middleware.ts`), so `SITE_URL` has to match the
+  public address.
+- **Roster.** A member belongs to the CMS player with the same jersey number. The member's three profile switches
+  (name, photo, statistics) decide what the public pages show; players without a member account fall back to the
+  `consent` flag in the CMS. Photos are still uploaded in the CMS.
+- **Optional settings** in the environment file on the server: `PLAYBOOK_URL` (link on the list of events), `CMS_URL`
+  (link to the CMS for photo uploads, shown to admins), `CONTACT_EMAIL` (recipient of the "Partner werden" mails).
+- **First admin.** There is no sign-up. Create the first admin by hand with the statement in
+  `docs/first-admin.sql` (run it with `psql` inside the `db` container); it prints a one-time token, the link is
+  `<SITE_URL>/intern/einladung/<token>`.
+
 ## Local development
 
 Same compose file, with a local env file and localhost ports (`compose.local.yaml` publishes `127.0.0.1:4321` and `:8055`):

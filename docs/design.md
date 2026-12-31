@@ -25,6 +25,7 @@ The order for any style change is: design system first, then the copy in the can
   - a skip link, the sticky footer, the hidden icon in the menu button,
   - rules for widths between 390 and 1440 px (see "Known gaps"),
   - hyphenation for long real names,
+  - small rules for the internal area (form button in the menu, locked page behind a sheet).
 - `src/layouts/Base.astro`: page shell with header and footer inside one `.page` container.
 - `src/components/`: `Header`, `Footer`, `NextGame` (game tile, sizes normal and xl), `PlayerCard`, `LeagueTable`,
   `BoxScore`. Each mirrors the component of the same name in the design system.
@@ -39,6 +40,7 @@ The order for any style change is: design system first, then the copy in the can
 | `/spiele`, `/spiele?ansicht=tabelle` | Spiele, Spiele Tabelle |
 | `/spiele/<id>` | Spiel vor dem Spiel, Spiel nach dem Spiel (home and away) |
 | `/mitmachen` | Mitmachen |
+| `/intern/...` | the frames of the canvas page "Dashboard" (see `docs/internal-area.md`) |
 
 `/impressum`, `/datenschutz`, `/news` and the 404 page have no frame; they use the text styles of the system.
 

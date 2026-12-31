@@ -1,0 +1,29 @@
+---
+// Section "Deine Antwort" on the page of a training or game: the pair while open or changing, otherwise the state
+// plus "Ändern" (until the event starts).
+import AnswerButtons from './AnswerButtons.astro';
+import Status from './Status.astro';
+import type { Answer, TeamEvent } from '../../lib/intern/events';
+
+interface Props {
+  event: TeamEvent;
+  own: Answer | undefined;
+  editing: boolean;
+  absageHref: string;
+  changeHref: string;
+  end?: boolean; // last section of the page
+}
+const { event, own, editing, absageHref, changeHref, end = false } = Astro.props;
+const open = !event.started && !event.cancelled;
+const buttons = open && (!own || editing);
+---
+
+<section class:list={['in', 'top', { end }]} aria-labelledby="antwort-title">
+  <div class="list-head"><h2 class="meta" id="antwort-title">Deine Antwort</h2></div>
+  <div class="item"><div class="item-answer">
+    {buttons && <AnswerButtons eventKey={event.key} absageHref={absageHref} />}
+    {!buttons && own === 'yes' && <Status icon="check">Dabei</Status>}
+    {!buttons && own === 'no' && <Status icon="x" muted>Abgesagt</Status>}
+    {!buttons && open && <a class="link meta" href={changeHref}>Ändern</a>}
+  </div></div>
+</section>

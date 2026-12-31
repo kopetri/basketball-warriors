@@ -1,0 +1,31 @@
+---
+// Sheet "Antwort für Nr. 8": a coach enters the answer for someone. Posts action "answer-for" to the page it is on.
+import Sheet from './Sheet.astro';
+import Icon from './Icon.astro';
+import { REASONS } from '../../lib/intern/events';
+import { fullName } from '../../lib/intern/members';
+
+interface Props {
+  eventKey: string;
+  context: string;
+  close: string;
+  // row of answersFor(): the person and the answer so far
+  target: { id: number; first_name: string; last_name: string; jersey_number: number | null; answer: string | null; reason: string | null };
+  error?: boolean;
+}
+const { eventKey, context, close, target, error = false } = Astro.props;
+const current = target.answer === 'yes' ? 'yes' : target.answer === 'no' && target.reason ? `no:${target.reason}` : null;
+const options = [['yes', 'Bin dabei'], ...REASONS.map((r) => [`no:${r}`, `Kann nicht · ${r}`])];
+const who = target.jersey_number !== null ? `Nr. ${target.jersey_number}` : fullName(target);
+---
+
+<Sheet title={`Antwort für ${who}`} close={close} context={context} id="sheet-antwort">
+  <form class="stack-24" method="post">
+    <input type="hidden" name="action" value="answer-for" /><input type="hidden" name="key" value={eventKey} /><input type="hidden" name="member" value={target.id} />
+    <fieldset class:list={['choice', { 'is-error': error }]} aria-describedby={error ? 'antwort-err' : undefined}><legend class="sr">Antwort</legend>
+      {options.map(([value, label]) => <label class="option"><input type="radio" name="antwort" value={value} checked={current === value} /><span class="option-mark"></span><span class="copy">{label}</span></label>)}
+    </fieldset>
+    {error && <p class="field-error copy" id="antwort-err" role="alert"><Icon name="x" sm />Wähl eine Antwort.</p>}
+    <div class="btn-pair"><a class="btn btn-secondary h6" href={close}>Abbrechen</a><button class="btn btn-primary h6" type="submit">Speichern</button></div>
+  </form>
+</Sheet>

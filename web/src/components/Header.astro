@@ -1,31 +1,56 @@
 ---
-// Site header from the design system (Navigation). Below 760 px the links sit behind the menu button.
+// Site header from the design system (Navigation), public and internal. Below 760 px the links sit behind the menu
+// button; internally Profil and Abmelden join them there, and the person icon is desktop only.
+import { isCoach } from '../lib/intern/auth';
+
 interface Props {
-  active?: 'start' | 'team' | 'spiele' | 'mitmachen';
+  area?: 'public' | 'intern';
+  active?: 'start' | 'team' | 'spiele' | 'mitmachen' | 'termine' | 'mitglieder' | 'profil';
 }
-const { active } = Astro.props;
-const nav = [
-  ['team', 'Team', '/team'],
-  ['spiele', 'Spiele', '/spiele'],
-  ['mitmachen', 'Mitmachen', '/mitmachen'],
-] as const;
+const { area = 'public', active } = Astro.props;
+const member = Astro.locals.member;
+const intern = area === 'intern' && !!member;
+const nav = intern
+  ? [['termine', 'Termine', '/intern'], ...(isCoach(member) ? [['mitglieder', 'Mitglieder', '/intern/mitglieder']] : [])]
+  : [
+      ['team', 'Team', '/team'],
+      ['spiele', 'Spiele', '/spiele'],
+      ['mitmachen', 'Mitmachen', '/mitmachen'],
+    ];
+const profil = intern && active === 'profil';
+const login = intern
+  ? { href: '/intern/profil', label: 'Profil' }
+  : member
+    ? { href: '/intern', label: 'Intern' }
+    : { href: '/intern/anmelden', label: 'Anmelden' };
 ---
 
-<header class="page rule-b" data-header>
+<header class:list={['page', 'rule-b', { 'hdr-intern': intern }]} data-header>
   <div class="in hdr">
     <a class="brand" href="/" aria-label="Startseite TG Bad Waldsee Warriors">
       <img src="/logo.png" alt="" width="64" height="64" />
       <span class="h5">TG Bad Waldsee<br /><span class="team">Warriors</span></span>
     </a>
-    <button class="burger" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="menu-haupt" data-burger>
+    <button class="burger" type="button" aria-label="Menü öffnen" aria-expanded="false" aria-controls={intern ? 'menu-haupt menu-konto' : 'menu-haupt'} data-burger>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" data-icon-open><path d="M3 6h18M3 12h18M3 18h18"></path></svg>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true" data-icon-close hidden><path d="M5 5l14 14M19 5L5 19"></path></svg>
     </button>
-    <nav class="links" id="menu-haupt" aria-label="Hauptnavigation">
+    <nav class="links" id="menu-haupt" aria-label={intern ? 'Interner Bereich' : 'Hauptnavigation'}>
       {nav.map(([key, label, href]) => (
         <a class:list={['nav-a', { on: active === key }]} href={href} aria-current={active === key ? 'page' : undefined}><span class="h5">{label}</span></a>
       ))}
     </nav>
+    {
+      intern && (
+        <nav class="nav-account" id="menu-konto" aria-label="Konto">
+          <a class:list={['nav-a', { on: profil }]} href="/intern/profil" aria-current={profil ? 'page' : undefined}><span class="h5">Profil</span></a>
+          <form class="inline" method="post" action="/intern/abmelden"><button class="nav-a" type="submit"><span class="h5">Abmelden</span></button></form>
+        </nav>
+      )
+    }
+    <a class:list={['login', { 'is-in': !!member, on: profil }]} href={login.href} aria-label={login.label} aria-current={profil ? 'page' : undefined}>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2"></path></svg>
+    </a>
   </div>
 </header>
 
