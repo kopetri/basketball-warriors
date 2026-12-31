@@ -133,7 +133,11 @@ body{margin:0;background:var(--ground)}
 /* Spielkachel: Kennzeile, 40 Abstand, Gegner, 8 Abstand, Termin; Halle und Adresse ohne Abstand */
 .tile-group{display:flex;flex-direction:column;gap:var(--space-8)}
 .tile-main{display:flex;flex-direction:column;gap:var(--space-40)}
-.opp-line{display:flex;align-items:flex-end;gap:var(--space-8)}
+/* Umbruch in beiden Größen: Passen „vs.“ oder „bei“ und der Gegner nicht nebeneinander, rutscht zuerst der Gegner
+   als Ganzes in die nächste Zeile; erst wenn er auch allein nicht passt, bricht der Name selbst um.
+   opp-xl: 0,28 em ist der Wortabstand der Überschrift, so bleibt die einzeilige Fassung unverändert */
+.opp-line{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--space-8)}
+.opp-xl{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-8) .28em}
 .tile-place{display:flex;flex-direction:column}
 /* „vs.“ und „bei“ in gedämpfter Trikotfarbe */
 .next .pre{color:var(--tile-muted)}
