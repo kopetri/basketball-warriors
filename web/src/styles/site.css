@@ -20,6 +20,10 @@ img.photo, video.photo { display: block; height: auto; }
 /* The menu button holds both icons; the "hidden" attribute alone does not hide an SVG element. */
 .burger svg[hidden] { display: none; }
 
+/* Start page: "TG Bad Waldsee" above the team name in regular weight, as set in the design canvas. The design
+   system has no text style for it yet; move this there once it does. */
+.hero-team .stack-8 > .h3 { font-weight: 400; }
+
 /* Editor HTML from the CMS (Impressum, Datenschutz, news, player bio): text styles of the design system. */
 .prose { max-width: 72ch; font-size: 16px; line-height: 1.5; hyphens: auto; overflow-wrap: anywhere; }
 .prose > * + * { margin-top: var(--space-16); }
